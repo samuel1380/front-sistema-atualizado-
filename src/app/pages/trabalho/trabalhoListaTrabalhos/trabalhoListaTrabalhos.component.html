@@ -1,9 +1,19 @@
 <mat-card class="mb-25 tagus-card filaEspera">
   <mat-card-header>
-    <h5 class="mb-0 d-flex align-items-center gap-2">
-      <span>{{ getStatusLabel(nomeLista) }}</span>
-      <span class="status-count-pill" *ngIf="listaTrabalhos.data.length > 0">{{ listaTrabalhos.data.length }}</span>
-    </h5>
+    <div class="lista-card-header-row">
+      <h5 class="mb-0 d-flex align-items-center gap-2">
+        <span>{{ getStatusLabel(nomeLista) }}</span>
+        <span class="status-count-pill" *ngIf="listaTrabalhos.data.length > 0">{{ listaTrabalhos.data.length }}</span>
+      </h5>
+      <div class="lista-header-actions" *ngIf="ehListaMaquiagem">
+        <mat-slide-toggle
+          [checked]="mostrarOcultosLocal"
+          (change)="toggleMostrarOcultosLocal($event.checked)"
+          color="primary">
+          Exibir ocultos
+        </mat-slide-toggle>
+      </div>
+    </div>
   </mat-card-header>
 
   <!-- Carregando sutil inicial -->
@@ -24,7 +34,11 @@
 
   <mat-card-content *ngIf="listaTrabalhos.data.length != 0">
       <!-- Tabela Única e Responsiva (com scroll horizontal suave no celular, sem quadrados) -->
-      <div class="mat-elevation-z8 tagus-mat-table">
+      <div
+        class="mat-elevation-z8 tagus-mat-table"
+        tabindex="0"
+        role="region"
+        [attr.aria-label]="'Lista de trabalhos em ' + getStatusLabel(nomeLista)">
           <table mat-table [dataSource]="listaTrabalhos">
 
               <ng-container matColumnDef="idTrabalho">
@@ -93,22 +107,25 @@
                   </td>
               </ng-container>
 
-              <!-- Ações (apenas para tela de Concluídos) -->
-              <ng-container matColumnDef="acoes" *ngIf="ehListaConcluidos">
+              <!-- Ações (Concluídos e Maquiagem) -->
+              <ng-container matColumnDef="acoes" *ngIf="permiteOcultar">
                   <th mat-header-cell *matHeaderCellDef class="text-center" style="width: 100px;">Ações</th>
                   <td mat-cell *matCellDef="let element" class="text-center" (click)="$event.stopPropagation()">
-                    <button 
-                      mat-icon-button 
+                    <button
+                      type="button"
+                      mat-icon-button
+                      class="btn-acao-ocultar"
                       [color]="element.ocultoConcluido ? 'primary' : 'warn'"
                       (click)="alternarOcultar(element, $event)"
-                      [matTooltip]="element.ocultoConcluido ? 'Restaurar para a lista de Concluídos' : 'Tirar da página de Concluídos (não apaga do sistema)'">
-                      <mat-icon>{{ element.ocultoConcluido ? 'visibility' : 'visibility_off' }}</mat-icon>
+                      [matTooltip]="getTooltipOcultar(element)"
+                      [attr.aria-label]="getAriaLabelOcultar(element)">
+                      <mat-icon aria-hidden="true">{{ element.ocultoConcluido ? 'visibility' : 'visibility_off' }}</mat-icon>
                     </button>
                   </td>
               </ng-container>
 
               <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-              <tr mat-row *matRowDef="let row; columns: displayedColumns;" (click)="abrirDetalhesTrabalho(row)" class="cursor-pointer row-hover"></tr>
+              <tr mat-row *matRowDef="let row; columns: displayedColumns;" (click)="abrirDetalhesTrabalho(row)" class="cursor-pointer row-hover" [class.row-oculta]="row?.ocultoConcluido"></tr>
           </table>
       </div>
   </mat-card-content>

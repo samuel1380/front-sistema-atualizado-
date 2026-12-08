@@ -17,6 +17,7 @@ export class TrabalhoListaTrabalhosComponent implements OnInit, OnChanges {
 
   carregando: boolean = true;
   nomeLista = '';
+  mostrarOcultosLocal: boolean = false;
   listaTrabalhos = new MatTableDataSource<TrabalhoElement>([]);
   displayedColumns: string[] = [ 'idTrabalho', 'nomeClinica', 'componentes', 'cor', 'nomePaciente', 'dataInclusao', 'dataHoraEnvio', 'status' ];
 
@@ -25,6 +26,23 @@ export class TrabalhoListaTrabalhosComponent implements OnInit, OnChanges {
     return this.statusTrabalho.some((s: string) =>
       ['ENVIADO', 'ENVIADO_PROVA', 'PAGAMENTO_RECEBIDO'].includes(s)
     );
+  }
+
+  get ehListaMaquiagem(): boolean {
+    if (!this.statusTrabalho) return false;
+    return this.statusTrabalho.includes('MAQUIAGEM');
+  }
+
+  get permiteOcultar(): boolean {
+    return this.ehListaConcluidos || this.ehListaMaquiagem;
+  }
+
+  get deveIncluirOcultos(): boolean {
+    return this.incluirOcultos || this.mostrarOcultosLocal;
+  }
+
+  get nomeContextoOcultar(): string {
+    return this.ehListaMaquiagem ? 'Maquiagem' : 'Concluídos';
   }
 
   constructor(
@@ -60,24 +78,32 @@ export class TrabalhoListaTrabalhosComponent implements OnInit, OnChanges {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (changes['statusTrabalho'] && !changes['statusTrabalho'].firstChange) {
+      this.atualizarColunas();
+    }
     if (changes['incluirOcultos'] && !changes['incluirOcultos'].firstChange) {
       this.carregarTrabalhos();
     }
   }
 
   atualizarColunas() {
-    if (this.ehListaConcluidos) {
+    if (this.permiteOcultar) {
       this.displayedColumns = [ 'idTrabalho', 'nomeClinica', 'componentes', 'cor', 'nomePaciente', 'dataInclusao', 'dataHoraEnvio', 'status', 'acoes' ];
     } else {
       this.displayedColumns = [ 'idTrabalho', 'nomeClinica', 'componentes', 'cor', 'nomePaciente', 'dataInclusao', 'dataHoraEnvio', 'status' ];
     }
   }
 
+  toggleMostrarOcultosLocal(checked: boolean) {
+    this.mostrarOcultosLocal = checked;
+    this.carregarTrabalhos();
+  }
+
   carregarTrabalhos() {
     if (this.statusTrabalho) {
       this.carregando = true;
       this.nomeLista = this.statusTrabalho?.join(", ");
-      buscarTrabalhos(this.statusTrabalho, this.incluirOcultos).then((response: any) => {
+      buscarTrabalhos(this.statusTrabalho, this.deveIncluirOcultos).then((response: any) => {
         const dados = response.data || [];
         this.listaTrabalhos.data = dados;
         this.totalTrabalhos.emit(dados.length);
@@ -98,13 +124,28 @@ export class TrabalhoListaTrabalhosComponent implements OnInit, OnChanges {
     }
   }
 
+  getTooltipOcultar(element: any): string {
+    const contexto = this.nomeContextoOcultar;
+    return element?.ocultoConcluido
+      ? `Restaurar para a lista de ${contexto}`
+      : `Ocultar da lista de ${contexto} (não apaga do sistema)`;
+  }
+
+  getAriaLabelOcultar(element: any): string {
+    const contexto = this.nomeContextoOcultar;
+    return element?.ocultoConcluido
+      ? `Restaurar trabalho #${element?.idTrabalho} para a lista de ${contexto}`
+      : `Ocultar trabalho #${element?.idTrabalho} da lista de ${contexto}`;
+  }
+
   async alternarOcultar(element: any, event: MouseEvent) {
     event.stopPropagation();
 
     const estaOculto = !!element.ocultoConcluido;
+    const contexto = this.nomeContextoOcultar;
     const confirmMsg = estaOculto 
-      ? `Deseja restaurar o trabalho #${element.idTrabalho} para a visualização de Concluídos?`
-      : `Deseja tirar o trabalho #${element.idTrabalho} da página de Concluídos?\n\n(O trabalho NÃO será apagado do sistema e todo o seu histórico continuará intacto!)`;
+      ? `Deseja restaurar o trabalho #${element.idTrabalho} para a lista de ${contexto}?`
+      : `Deseja ocultar o trabalho #${element.idTrabalho} da lista de ${contexto}?\n\n(O trabalho NÃO será apagado do sistema e todo o seu histórico continuará intacto!)`;
 
     if (!confirm(confirmMsg)) {
       return;
@@ -114,13 +155,13 @@ export class TrabalhoListaTrabalhosComponent implements OnInit, OnChanges {
       await ocultarTrabalhoConcluido(element.idTrabalho, !estaOculto);
       element.ocultoConcluido = !estaOculto;
 
-      if (!this.incluirOcultos && !estaOculto) {
+      if (!this.deveIncluirOcultos && !estaOculto) {
         this.listaTrabalhos.data = this.listaTrabalhos.data.filter((t: any) => t.idTrabalho !== element.idTrabalho);
         this.totalTrabalhos.emit(this.listaTrabalhos.data.length);
       }
 
       this.snackBar.open(
-        estaOculto ? 'Trabalho restaurado com sucesso!' : 'Trabalho removido da página de Concluídos!',
+        estaOculto ? 'Trabalho restaurado com sucesso!' : `Trabalho ocultado da lista de ${contexto}!`,
         'Fechar',
         { duration: 4000, horizontalPosition: 'right', verticalPosition: 'top' }
       );
