@@ -1,0 +1,57 @@
+<div class="impressao-page" [class.dark-theme-surface]="themeService.isDark()">
+  <div class="impressao-hero tagus-card box-shadow">
+    <div class="impressao-hero-top">
+      <div class="impressao-badge-row">
+        <span class="impressao-status-badge">
+          <mat-icon aria-hidden="true">schedule</mat-icon>
+          <span>Em breve · Novo projeto</span>
+        </span>
+      </div>
+
+      <h1 class="impressao-title">Odontoprint Impressão</h1>
+      <p class="impressao-subtitle">
+        Espaço reservado no menu lateral para o novo sistema de impressão da Odontoprint, que será desenvolvido em uma próxima etapa sem impactar o sistema padrão atual.
+      </p>
+
+      <div class="impressao-actions">
+        <button
+          type="button"
+          class="btn-voltar-padrao"
+          (click)="voltarSistemaPadrao()"
+        >
+          <mat-icon aria-hidden="true">arrow_back</mat-icon>
+          <span>Voltar ao Sistema Padrão</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="impressao-visual-panel" aria-hidden="true">
+      <div class="impressao-emblem">
+        <mat-icon>print</mat-icon>
+      </div>
+      <div class="impressao-visual-label">Módulo de Impressão</div>
+      <div class="impressao-visual-sub">Frontend preparado para integração futura</div>
+    </div>
+  </div>
+
+  <div class="impressao-section-header">
+    <h2 class="impressao-section-title">Estrutura prevista para este sistema</h2>
+    <p class="impressao-section-desc">
+      Você pode alternar a qualquer momento entre o <strong>Sistema Padrão</strong> e o <strong>Odontoprint Impressão</strong> pelo botão <strong>Mudar Sistema</strong> no menu lateral.
+    </p>
+  </div>
+
+  <div class="impressao-grid">
+    <article class="impressao-feature-card tagus-card box-shadow" *ngFor="let item of modulosPrevistos">
+      <div class="feature-card-top">
+        <div class="feature-icon-box" aria-hidden="true">
+          <mat-icon>{{ item.icone }}</mat-icon>
+        </div>
+        <span class="feature-pill">{{ item.status }}</span>
+      </div>
+      <h3 class="feature-title">{{ item.titulo }}</h3>
+      <p class="feature-desc">{{ item.descricao }}</p>
+    </article>
+  </div>
+</div>
+

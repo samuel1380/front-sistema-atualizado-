@@ -5,6 +5,7 @@ import { ChangePasswordDialogComponent } from './components/change-password-dial
 import { AppComponent } from './app.component';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { HomeComponent } from './pages/home/home.component';
+import { OdontoprintImpressaoComponent } from './pages/odontoprint-impressao/odontoprint-impressao.component';
 import { AuthGuard } from './AuthGuard';
 import { GuardRoutePermission } from './GuardRoutePermission';
 import { LoginGuard } from './LoginGuard';
@@ -187,6 +188,7 @@ registerLocaleData(ptBr);
     AppComponent,
     ChangePasswordDialogComponent,
     HomeComponent,
+    OdontoprintImpressaoComponent,
     PontoEquilibrioComponent,
     PontoEquilibrioChartDialogComponent,
     WaterfallChartDialogComponent,

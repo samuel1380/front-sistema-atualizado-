@@ -22,6 +22,85 @@
     </div>
     <ng-scrollbar visibility="hover" style="height: 100vh;">
         <div class="sidebar-inner" (click)="onSidebarClick($event)">
+            <div class="system-switcher-wrapper">
+                <button
+                    #systemTrigger
+                    id="mudar-sistema-trigger"
+                    type="button"
+                    class="system-switcher-trigger"
+                    aria-haspopup="menu"
+                    [attr.aria-expanded]="sistemaMenuAberto ? 'true' : 'false'"
+                    [attr.aria-label]="'Mudar Sistema — ' + sistemaAtualLabel"
+                    commandfor="mudar-sistema-menu"
+                    command="toggle-popover"
+                    (pointerdown)="onTriggerPointerDown()"
+                    (click)="onTriggerClick($event)"
+                    (keydown)="onTriggerKeydown($event)"
+                >
+                    <span class="system-switcher-icon" aria-hidden="true">
+                        <mat-icon aria-hidden="true">swap_horiz</mat-icon>
+                    </span>
+                    <span class="system-switcher-texts">
+                        <span class="system-switcher-action">Mudar Sistema</span>
+                        <span class="system-switcher-current">{{ sistemaAtualLabel }}</span>
+                    </span>
+                    <mat-icon class="system-switcher-chevron" aria-hidden="true">expand_more</mat-icon>
+                </button>
+                <div
+                    #systemPopover
+                    id="mudar-sistema-menu"
+                    popover="auto"
+                    class="system-switcher-popover"
+                    [class.dark-popover]="themeService.isSidebarDark() || themeService.isDark()"
+                    [class.fallback-popover-open]="usandoFallbackManual && sistemaMenuAberto"
+                    (toggle)="onPopoverToggle($event)"
+                    (keydown)="onPopoverKeydown($event)"
+                >
+                    <div
+                        #systemMenuGroup
+                        focusgroup="menu nomemory"
+                        aria-labelledby="mudar-sistema-trigger"
+                        class="system-switcher-menu"
+                    >
+                        <div class="system-switcher-menu-header" aria-hidden="true">
+                            Selecionar sistema
+                        </div>
+                        <div role="group" aria-label="Sistemas disponíveis" class="system-switcher-group">
+                            <button
+                                type="button"
+                                role="menuitemradio"
+                                [attr.aria-checked]="sistemaSelecionado === 'padrao' ? 'true' : 'false'"
+                                class="system-switcher-option"
+                                (pointermove)="onMenuItemPointerMove($event)"
+                                (click)="selecionarSistema('padrao', $event)"
+                            >
+                                <span class="option-content">
+                                    <span class="option-title">Sistema Padrão</span>
+                                    <span class="option-desc">Odontoprint atual</span>
+                                </span>
+                                <span class="option-badge current" *ngIf="sistemaSelecionado === 'padrao'">Atual</span>
+                            </button>
+
+                            <button
+                                type="button"
+                                role="menuitemradio"
+                                [attr.aria-checked]="sistemaSelecionado === 'impressao' ? 'true' : 'false'"
+                                class="system-switcher-option"
+                                (pointermove)="onMenuItemPointerMove($event)"
+                                (click)="selecionarSistema('impressao', $event)"
+                            >
+                                <span class="option-content">
+                                    <span class="option-title">Odontoprint Impressão</span>
+                                    <span class="option-desc">Sistema de impressão</span>
+                                </span>
+                                <span class="option-badge soon">Em breve</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <span class="visually-hidden" aria-live="polite" aria-atomic="true">{{ anuncioSistema }}</span>
+            </div>
+
             <div class="sidebar-menu">
                 <mat-accordion>
                     <mat-expansion-panel (opened)="panelOpenState = true" (closed)="panelOpenState = true" *ngIf="permite(['admin', 'producao', 'vendas', 'financeiro'])">
