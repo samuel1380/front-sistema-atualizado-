@@ -273,7 +273,33 @@
                                 transition: var(--transition);
                                 background: rgba(117, 127, 239, 0.1);
                             }
+                            &.sidemenu-link-placeholder {
+                                width: 100%;
+                                border: 0;
+                                background-color: transparent;
+                                text-align: left;
+                                cursor: pointer;
+                                font-family: inherit;
+                                min-height: 38px;
+
+                                &:hover {
+                                    background-color: var(--heraBlueColor);
+                                    color: var(--whiteColor);
+                                }
+
+                                &:focus-visible {
+                                    outline: 2.5px solid #464ec9;
+                                    outline-offset: -2px;
+                                }
+                            }
                         }
+                    }
+                }
+                .nested-sidebar-panel {
+                    margin-top: 2px;
+
+                    .nested-expansion-panel-header {
+                        padding-right: 34px;
                     }
                 }
                 .mat-expansion-panel-header {

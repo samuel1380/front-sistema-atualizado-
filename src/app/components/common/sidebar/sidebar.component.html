@@ -174,6 +174,56 @@
                       </ul>
                   </mat-expansion-panel>
 
+                    <mat-expansion-panel (opened)="panelOpenState = true" (closed)="panelOpenState = true" *ngIf="permite(['admin', 'producao', 'vendas', 'financeiro'])">
+                      <mat-expansion-panel-header>
+                          <mat-panel-title>
+                              <i class="flaticon-printer" aria-hidden="true"></i>
+                              <span class="title">Impressão</span>
+                          </mat-panel-title>
+                      </mat-expansion-panel-header>
+                      <ul class="sidebar-sub-menu">
+                          <li class="sidemenu-item">
+                              <button type="button" class="sidemenu-link sidemenu-link-placeholder" aria-disabled="true" (click)="$event.preventDefault(); $event.stopPropagation()">
+                                Fila de Impressão 3D
+                              </button>
+                          </li>
+                          <li class="sidemenu-item">
+                              <button type="button" class="sidemenu-link sidemenu-link-placeholder" aria-disabled="true" (click)="$event.preventDefault(); $event.stopPropagation()">
+                                Montagem de Mesa
+                              </button>
+                          </li>
+                          <li class="sidemenu-item">
+                              <button type="button" class="sidemenu-link sidemenu-link-placeholder" aria-disabled="true" (click)="$event.preventDefault(); $event.stopPropagation()">
+                                Adicionar Suportes
+                              </button>
+                          </li>
+                      </ul>
+                      <mat-expansion-panel (opened)="panelOpenState = true" (closed)="panelOpenState = true" class="nested-sidebar-panel">
+                          <mat-expansion-panel-header class="nested-expansion-panel-header">
+                              <mat-panel-title>
+                                  <span class="title">Equipamentos &amp; Materiais</span>
+                              </mat-panel-title>
+                          </mat-expansion-panel-header>
+                          <ul class="sidebar-sub-menu">
+                              <li class="sidemenu-item">
+                                  <button type="button" class="sidemenu-link sidemenu-link-placeholder" aria-disabled="true" (click)="$event.preventDefault(); $event.stopPropagation()">
+                                    Impressoras
+                                  </button>
+                              </li>
+                              <li class="sidemenu-item">
+                                  <button type="button" class="sidemenu-link sidemenu-link-placeholder" aria-disabled="true" (click)="$event.preventDefault(); $event.stopPropagation()">
+                                    Resinas
+                                  </button>
+                              </li>
+                              <li class="sidemenu-item">
+                                  <button type="button" class="sidemenu-link sidemenu-link-placeholder" aria-disabled="true" (click)="$event.preventDefault(); $event.stopPropagation()">
+                                    Calibrações
+                                  </button>
+                              </li>
+                          </ul>
+                      </mat-expansion-panel>
+                  </mat-expansion-panel>
+
                     <span class="sub-title gray-color" *ngIf="permite(['admin', 'vendas', 'financeiro'])">Configuração</span>
 
                     <mat-expansion-panel (opened)="panelOpenState = true" (closed)="panelOpenState = true" *ngIf="permite(['admin', 'vendas', 'financeiro'])">
