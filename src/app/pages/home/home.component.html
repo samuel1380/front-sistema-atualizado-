@@ -1,1 +1,347 @@
-<p>home works!</p>
+<section
+  class="exec-dashboard"
+  [class.is-dark]="themeService.isDark()"
+  *ngIf="isAdmin; else boasVindasPadrao"
+>
+  <!-- Cabeçalho limpo e minimalista -->
+  <header class="exec-header">
+    <div>
+      <h1 class="exec-title">Dashboard</h1>
+      <p class="exec-subtitle">
+        Visão executiva · {{ nomeMesAtual }} {{ anoAtual }} · Regime de {{ regime === 'competencia' ? 'Competência' : 'Caixa' }}
+      </p>
+    </div>
+
+    <div class="exec-header-controls">
+      <div class="exec-segmented" role="group" aria-label="Regime financeiro">
+        <button
+          type="button"
+          class="exec-seg-btn"
+          [class.active]="regime === 'competencia'"
+          [attr.aria-pressed]="regime === 'competencia'"
+          (click)="selecionarRegime('competencia')"
+        >
+          Competência
+        </button>
+        <button
+          type="button"
+          class="exec-seg-btn"
+          [class.active]="regime === 'caixa'"
+          [attr.aria-pressed]="regime === 'caixa'"
+          (click)="selecionarRegime('caixa')"
+        >
+          Caixa
+        </button>
+      </div>
+
+      <button
+        type="button"
+        class="exec-refresh-btn"
+        (click)="carregarDadosAdmin()"
+        [disabled]="carregando"
+        aria-label="Atualizar dados da dashboard"
+      >
+        <mat-icon [class.spinning]="carregando" aria-hidden="true">refresh</mat-icon>
+      </button>
+    </div>
+  </header>
+
+  <div class="exec-error-banner" role="alert" *ngIf="erroCarregamento && !carregando">
+    <mat-icon aria-hidden="true">error_outline</mat-icon>
+    <span>Não foi possível carregar os indicadores agora. Tente atualizar novamente.</span>
+  </div>
+
+  <!-- Linha 1: 3 KPIs Principais -->
+  <div class="exec-kpi-grid" aria-label="Indicadores financeiros do mês">
+    <!-- KPI 1: Faturamento -->
+    <article class="exec-card exec-kpi-card">
+      <div class="kpi-top">
+        <span class="kpi-label">Faturamento do Mês</span>
+        <span
+          class="exec-delta-pill"
+          *ngIf="faturamentoDeltaPct !== null"
+          [class.positive]="faturamentoDeltaPct >= 0"
+          [class.negative]="faturamentoDeltaPct < 0"
+        >
+          <span class="delta-dot" aria-hidden="true">{{ faturamentoDeltaPct >= 0 ? '↑' : '↓' }}</span>
+          <span>{{ formatarDeltaPct(faturamentoDeltaPct) }}</span>
+        </span>
+      </div>
+      <div class="kpi-bottom" *ngIf="!carregando; else kpiSkeleton">
+        <strong class="kpi-value">{{ formatarMoedaCompleta(faturamentoMes) }}</strong>
+        <span
+          class="kpi-compare"
+          [class.text-pos]="faturamentoDeltaAbs >= 0"
+          [class.text-neg]="faturamentoDeltaAbs < 0"
+        >
+          {{ faturamentoDeltaAbs >= 0 ? '+' : '' }}{{ formatarMoedaCompacta(faturamentoDeltaAbs) }} vs mês anterior
+        </span>
+      </div>
+    </article>
+
+    <!-- KPI 2: Lucro Líquido -->
+    <article class="exec-card exec-kpi-card">
+      <div class="kpi-top">
+        <span class="kpi-label">Lucro Líquido</span>
+        <span
+          class="exec-delta-pill"
+          [class.positive]="margemLiquidaPct >= 0"
+          [class.negative]="margemLiquidaPct < 0"
+        >
+          <span class="delta-dot" aria-hidden="true">{{ margemLiquidaPct >= 0 ? '↑' : '↓' }}</span>
+          <span>Margem {{ margemLiquidaPct.toFixed(1).replace('.', ',') }}%</span>
+        </span>
+      </div>
+      <div class="kpi-bottom" *ngIf="!carregando; else kpiSkeleton">
+        <strong class="kpi-value">{{ formatarMoedaCompleta(lucroMes) }}</strong>
+        <span class="kpi-compare">
+          Despesas: {{ formatarMoedaCompacta(despesasMes) }}
+        </span>
+      </div>
+    </article>
+
+    <!-- KPI 3: Saldo em Caixa -->
+    <article class="exec-card exec-kpi-card">
+      <div class="kpi-top">
+        <span class="kpi-label">Saldo em Caixa</span>
+        <button
+          type="button"
+          class="exec-delta-pill exec-pill-btn"
+          [class.positive]="boletosAtrasadosQtd === 0"
+          [class.negative]="boletosAtrasadosQtd > 0"
+          (click)="navegarPara('/l/financeiro/boletos-atrasados')"
+          [attr.aria-label]="boletosAtrasadosQtd > 0 ? boletosAtrasadosQtd + ' boletos em atraso, abrir lista' : 'Sem boletos em atraso'"
+        >
+          <span class="delta-dot" aria-hidden="true">{{ boletosAtrasadosQtd > 0 ? '!' : '✓' }}</span>
+          <span>{{ boletosAtrasadosQtd > 0 ? boletosAtrasadosQtd + ' em atraso' : 'Em dia' }}</span>
+        </button>
+      </div>
+      <div class="kpi-bottom" *ngIf="!carregando; else kpiSkeleton">
+        <strong class="kpi-value">{{ formatarMoedaCompleta(saldoCaixa) }}</strong>
+        <span class="kpi-compare">
+          A receber: {{ formatarMoedaCompacta(aReceber) }}
+        </span>
+      </div>
+    </article>
+  </div>
+
+  <!-- Linha 2: Gráfico Principal de Evolução (Estilo Revenue over time) -->
+  <article class="exec-card exec-chart-card">
+    <div class="exec-chart-header">
+      <div>
+        <h2 class="section-kicker">
+          {{ metricaGrafico === 'receita' ? 'Receita acumulada (6 meses)' : 'Lucro líquido acumulado (6 meses)' }}
+        </h2>
+        <div class="hero-metric-row">
+          <strong class="hero-metric-value" *ngIf="!carregando; else heroSkeleton">
+            {{ formatarMoedaCompleta(valorDestaqueGrafico) }}
+          </strong>
+          <span
+            class="exec-delta-pill"
+            *ngIf="!carregando && deltaDestaqueGrafico !== null"
+            [class.positive]="deltaDestaqueGrafico >= 0"
+            [class.negative]="deltaDestaqueGrafico < 0"
+          >
+            <span class="delta-dot" aria-hidden="true">{{ deltaDestaqueGrafico >= 0 ? '↑' : '↓' }}</span>
+            <span>{{ formatarDeltaPct(deltaDestaqueGrafico) }} vs mês anterior</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="exec-segmented compact" role="group" aria-label="Série do gráfico principal">
+        <button
+          type="button"
+          class="exec-seg-btn"
+          [class.active]="metricaGrafico === 'receita'"
+          [attr.aria-pressed]="metricaGrafico === 'receita'"
+          (click)="selecionarMetricaGrafico('receita')"
+        >
+          Receita
+        </button>
+        <button
+          type="button"
+          class="exec-seg-btn"
+          [class.active]="metricaGrafico === 'lucro'"
+          [attr.aria-pressed]="metricaGrafico === 'lucro'"
+          (click)="selecionarMetricaGrafico('lucro')"
+        >
+          Lucro
+        </button>
+      </div>
+    </div>
+
+    <div class="main-chart-container">
+      <ng-container *ngIf="!carregando; else chartSkeleton">
+        <canvas
+          *ngIf="evolucaoChartData.labels?.length; else chartVazio"
+          baseChart
+          [data]="evolucaoChartData"
+          [options]="evolucaoChartOptions"
+          [plugins]="evolucaoPlugins"
+          [type]="'line'"
+          aria-label="Gráfico de evolução financeira dos últimos 6 meses"
+        ></canvas>
+      </ng-container>
+    </div>
+  </article>
+
+  <!-- Linha 3: Gestão da Operação + Eficiência & Comparativo -->
+  <div class="exec-bottom-grid">
+    <!-- Esquerda: Gestão com Abas + Barra Segmentada + 4 Cards -->
+    <article class="exec-card exec-panel-card">
+      <h2 class="panel-title">Gestão da Empresa</h2>
+
+      <div class="exec-tabs" role="tablist" aria-label="Visões de gestão">
+        <button
+          type="button"
+          role="tab"
+          class="exec-tab-btn"
+          [class.active]="abaGestao === 'producao'"
+          [attr.aria-selected]="abaGestao === 'producao'"
+          (click)="selecionarAbaGestao('producao')"
+        >
+          Produção
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="exec-tab-btn"
+          [class.active]="abaGestao === 'financeiro'"
+          [attr.aria-selected]="abaGestao === 'financeiro'"
+          (click)="selecionarAbaGestao('financeiro')"
+        >
+          Financeiro
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="exec-tab-btn"
+          [class.active]="abaGestao === 'clinicas'"
+          [attr.aria-selected]="abaGestao === 'clinicas'"
+          (click)="selecionarAbaGestao('clinicas')"
+        >
+          Top Clínicas
+        </button>
+      </div>
+
+      <div class="exec-segment-bar" aria-hidden="true">
+        <span
+          *ngFor="let seg of segmentosBarraAtual"
+          class="segment-piece"
+          [ngClass]="'tom-' + seg.tom"
+          [style.flex-grow]="seg.percentual"
+        ></span>
+      </div>
+
+      <div class="mini-stats-grid" *ngIf="!carregando; else miniGridSkeleton">
+        <button
+          type="button"
+          class="mini-stat-tile"
+          *ngFor="let card of cardsGestaoAtual"
+          (click)="navegarPara(card.rota)"
+        >
+          <span class="tile-indicator" [ngClass]="'ind-' + (card.destaque || 'neutro')" aria-hidden="true"></span>
+          <span class="tile-label">{{ card.label }}</span>
+          <div class="tile-value-row">
+            <strong class="tile-value">{{ card.valor }}</strong>
+            <span class="tile-sub">{{ card.detalhe }}</span>
+          </div>
+        </button>
+      </div>
+    </article>
+
+    <!-- Direita: Eficiência & Comparativo Mensal -->
+    <article class="exec-card exec-panel-card">
+      <h2 class="panel-title">Qualidade &amp; Resultado</h2>
+
+      <div class="retention-header" *ngIf="!carregando; else kpiSkeleton">
+        <strong class="retention-value">{{ taxaQualidadePct.toFixed(0) }}%</strong>
+        <span class="retention-delta positive">
+          sem retrabalho · {{ totalTrabalhos30d }} trabalhos (30d)
+        </span>
+      </div>
+
+      <div class="compact-legend" aria-hidden="true">
+        <span class="legend-item"><i class="dot dot-receita"></i>Receita</span>
+        <span class="legend-item"><i class="dot dot-despesa"></i>Despesa</span>
+        <span class="legend-item"><i class="dot dot-lucro"></i>Lucro</span>
+      </div>
+
+      <div class="bar-chart-container">
+        <ng-container *ngIf="!carregando; else chartSkeleton">
+          <canvas
+            *ngIf="comparativoChartData.labels?.length; else chartVazio"
+            baseChart
+            [data]="comparativoChartData"
+            [options]="comparativoChartOptions"
+            [type]="'bar'"
+            aria-label="Comparativo mensal de receitas, despesas e lucro"
+          ></canvas>
+        </ng-container>
+      </div>
+    </article>
+  </div>
+
+  <!-- Skeletons discretos para evitar layout shift -->
+  <ng-template #kpiSkeleton>
+    <div class="skeleton-line lg"></div>
+  </ng-template>
+  <ng-template #heroSkeleton>
+    <div class="skeleton-line xl"></div>
+  </ng-template>
+  <ng-template #chartSkeleton>
+    <div class="skeleton-chart"></div>
+  </ng-template>
+  <ng-template #chartVazio>
+    <div class="chart-empty">Sem dados financeiros registrados neste período.</div>
+  </ng-template>
+  <ng-template #miniGridSkeleton>
+    <div class="mini-stats-grid">
+      <div class="skeleton-tile" *ngFor="let i of [1, 2, 3, 4]"></div>
+    </div>
+  </ng-template>
+</section>
+
+<!-- Tela limpa para usuários sem permissão admin -->
+<ng-template #boasVindasPadrao>
+  <section class="welcome-screen" [class.is-dark]="themeService.isDark()">
+    <div class="welcome-card">
+      <span class="welcome-badge">Odontoprint</span>
+      <h1 class="welcome-title">
+        Olá{{ nomeUsuario ? ', ' + nomeUsuario : '' }}
+      </h1>
+      <p class="welcome-desc">
+        Selecione um módulo no menu lateral ou acesse diretamente um dos atalhos abaixo para começar.
+      </p>
+      <div class="welcome-actions">
+        <button
+          type="button"
+          class="welcome-btn primary"
+          *ngIf="permite(['admin', 'producao', 'vendas', 'financeiro'])"
+          (click)="navegarPara('/l/trabalho')"
+        >
+          <mat-icon aria-hidden="true">assignment</mat-icon>
+          <span>Trabalhos</span>
+        </button>
+        <button
+          type="button"
+          class="welcome-btn"
+          *ngIf="permite(['admin', 'producao', 'vendas', 'financeiro'])"
+          (click)="navegarPara('/l/paciente')"
+        >
+          <mat-icon aria-hidden="true">people_outline</mat-icon>
+          <span>Pacientes</span>
+        </button>
+        <button
+          type="button"
+          class="welcome-btn"
+          *ngIf="permite(['admin', 'producao', 'vendas', 'financeiro'])"
+          (click)="navegarPara('/l/trabalho/concluido')"
+        >
+          <mat-icon aria-hidden="true">task_alt</mat-icon>
+          <span>Concluídos</span>
+        </button>
+      </div>
+    </div>
+  </section>
+</ng-template>
