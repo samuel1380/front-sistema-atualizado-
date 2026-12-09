@@ -8,32 +8,11 @@
     <div>
       <h1 class="exec-title">Dashboard</h1>
       <p class="exec-subtitle">
-        Visão executiva · {{ nomeMesAtual }} {{ anoAtual }} · Regime de {{ regime === 'competencia' ? 'Competência' : 'Caixa' }}
+        Visão executiva · {{ nomeMesAtual }} {{ anoAtual }}
       </p>
     </div>
 
     <div class="exec-header-controls">
-      <div class="exec-segmented" role="group" aria-label="Regime financeiro">
-        <button
-          type="button"
-          class="exec-seg-btn"
-          [class.active]="regime === 'competencia'"
-          [attr.aria-pressed]="regime === 'competencia'"
-          (click)="selecionarRegime('competencia')"
-        >
-          Competência
-        </button>
-        <button
-          type="button"
-          class="exec-seg-btn"
-          [class.active]="regime === 'caixa'"
-          [attr.aria-pressed]="regime === 'caixa'"
-          (click)="selecionarRegime('caixa')"
-        >
-          Caixa
-        </button>
-      </div>
-
       <button
         type="button"
         class="exec-refresh-btn"
@@ -182,6 +161,22 @@
           aria-label="Gráfico de evolução financeira dos últimos 6 meses"
         ></canvas>
       </ng-container>
+
+      <div
+        class="exec-html-tooltip"
+        *ngIf="evolucaoTooltip.visivel"
+        [class.side-left]="evolucaoTooltip.lado === 'left'"
+        [style.left.px]="evolucaoTooltip.x"
+        [style.top.px]="evolucaoTooltip.y"
+        aria-hidden="true"
+      >
+        <div class="tooltip-title">{{ evolucaoTooltip.titulo }}</div>
+        <div class="tooltip-row" *ngFor="let item of evolucaoTooltip.itens">
+          <span class="tooltip-swatch" [style.background]="item.cor"></span>
+          <span class="tooltip-label">{{ item.label }}</span>
+          <strong class="tooltip-val">{{ item.valor }}</strong>
+        </div>
+      </div>
     </div>
   </article>
 
@@ -278,6 +273,22 @@
             aria-label="Comparativo mensal de receitas, despesas e lucro"
           ></canvas>
         </ng-container>
+
+        <div
+          class="exec-html-tooltip"
+          *ngIf="comparativoTooltip.visivel"
+          [class.side-left]="comparativoTooltip.lado === 'left'"
+          [style.left.px]="comparativoTooltip.x"
+          [style.top.px]="comparativoTooltip.y"
+          aria-hidden="true"
+        >
+          <div class="tooltip-title">{{ comparativoTooltip.titulo }}</div>
+          <div class="tooltip-row" *ngFor="let item of comparativoTooltip.itens">
+            <span class="tooltip-swatch" [style.background]="item.cor"></span>
+            <span class="tooltip-label">{{ item.label }}</span>
+            <strong class="tooltip-val">{{ item.valor }}</strong>
+          </div>
+        </div>
       </div>
     </article>
   </div>

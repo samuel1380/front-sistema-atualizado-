@@ -1,6 +1,6 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, NgZone, OnDestroy, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { ChartConfiguration, ChartData, Plugin, ScriptableContext } from 'chart.js';
+import { Chart, ChartConfiguration, ChartData, Plugin, ScriptableContext, TooltipModel } from 'chart.js';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { AuthUserService } from 'src/app/serviceStorage/authUser.service';
@@ -24,6 +24,21 @@ interface SegmentoBarra {
   tom: 'claro' | 'medio' | 'forte' | 'destaque';
 }
 
+interface ChartTooltipItem {
+  label: string;
+  valor: string;
+  cor: string;
+}
+
+interface ChartTooltipState {
+  visivel: boolean;
+  titulo: string;
+  x: number;
+  y: number;
+  lado: 'right' | 'left';
+  itens: ChartTooltipItem[];
+}
+
 const MESES_CURTOS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 const MESES_LONGOS = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -41,7 +56,6 @@ export class HomeComponent implements OnInit, OnDestroy {
   carregando = false;
   erroCarregamento = false;
 
-  regime: 'competencia' | 'caixa' = 'competencia';
   metricaGrafico: 'receita' | 'lucro' = 'receita';
   abaGestao: 'producao' | 'financeiro' | 'clinicas' = 'producao';
 
@@ -94,6 +108,24 @@ export class HomeComponent implements OnInit, OnDestroy {
   comparativoChartData: ChartData<'bar'> = { labels: [], datasets: [] };
   comparativoChartOptions: ChartConfiguration<'bar'>['options'] = {};
 
+  evolucaoTooltip: ChartTooltipState = {
+    visivel: false,
+    titulo: '',
+    x: 0,
+    y: 0,
+    lado: 'right',
+    itens: [],
+  };
+
+  comparativoTooltip: ChartTooltipState = {
+    visivel: false,
+    titulo: '',
+    x: 0,
+    y: 0,
+    lado: 'right',
+    itens: [],
+  };
+
   readonly crosshairPlugin: Plugin<'line'> = {
     id: 'odontoprintCrosshair',
     afterDatasetsDraw: (chart) => {
@@ -125,7 +157,8 @@ export class HomeComponent implements OnInit, OnDestroy {
   constructor(
     private authUserService: AuthUserService,
     public themeService: CustomizerSettingsService,
-    private router: Router
+    private router: Router,
+    private ngZone: NgZone
   ) {}
 
   get nomeMesAtual(): string {
@@ -324,16 +357,16 @@ export class HomeComponent implements OnInit, OnDestroy {
     return this.authUserService.hasAnyRole(roles);
   }
 
-  selecionarRegime(novoRegime: 'competencia' | 'caixa'): void {
-    if (this.regime === novoRegime) return;
-    this.regime = novoRegime;
-    this.carregarDadosAdmin();
-  }
-
   selecionarMetricaGrafico(metrica: 'receita' | 'lucro'): void {
     if (this.metricaGrafico === metrica) return;
     this.metricaGrafico = metrica;
+    this.ocultarTooltips();
     this.atualizarGraficos();
+  }
+
+  private ocultarTooltips(): void {
+    this.evolucaoTooltip = { ...this.evolucaoTooltip, visivel: false };
+    this.comparativoTooltip = { ...this.comparativoTooltip, visivel: false };
   }
 
   selecionarAbaGestao(aba: 'producao' | 'financeiro' | 'clinicas'): void {
@@ -348,6 +381,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     if (!this.isAdmin) return;
     this.carregando = true;
     this.erroCarregamento = false;
+    this.ocultarTooltips();
 
     const fimMes = new Date(this.anoAtual, this.mesAtualNumero - 1, 1);
     const inicio6Meses = new Date(this.anoAtual, this.mesAtualNumero - 6, 1);
@@ -361,7 +395,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     try {
       const [resFin, resDre, resBoletos, resOp] = await Promise.allSettled([
         obterDashboard(undefined, this.mesAtualNumero, this.anoAtual),
-        buscarDre({ dataInicio: dataInicioDre, dataFim: dataFimDre, regime: this.regime }),
+        buscarDre({ dataInicio: dataInicioDre, dataFim: dataFimDre, regime: 'competencia' }),
         listarBoletosAtrasados(),
         buscarDashboardStatus(inicioOperacao, fimOperacao),
       ]);
@@ -483,11 +517,15 @@ export class HomeComponent implements OnInit, OnDestroy {
     const seriePrincipal = this.metricaGrafico === 'receita' ? this.dreReceitas : this.dreLucros;
     const tituloSerie = this.metricaGrafico === 'receita' ? 'Receita' : 'Lucro Líquido';
 
+    const dpr = typeof window !== 'undefined' ? Math.max(window.devicePixelRatio || 1, 2) : 2;
     const gridColor = dark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.07)';
     const tickColor = dark ? '#7c8596' : '#64748b';
     const lineColor = dark ? '#d7dce5' : '#4f46e5';
     const pointBg = dark ? '#ffffff' : '#4f46e5';
     const pointBorder = dark ? '#111419' : '#ffffff';
+    const receitaBarColor = dark ? '#e2e8f0' : '#4f46e5';
+    const despesaBarColor = dark ? '#64748b' : '#94a3b8';
+    const lucroBarColor = '#22c55e';
 
     this.evolucaoChartData = {
       labels,
@@ -529,31 +567,19 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.evolucaoChartOptions = {
       responsive: true,
       maintainAspectRatio: false,
+      devicePixelRatio: dpr,
       interaction: { mode: 'index', intersect: false },
       plugins: {
         legend: { display: false },
         tooltip: {
-          backgroundColor: dark ? '#1c2129' : '#0f172a',
-          titleColor: '#94a3b8',
-          bodyColor: '#f8fafc',
-          borderColor: dark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.12)',
-          borderWidth: 1,
-          padding: 12,
-          cornerRadius: 10,
-          displayColors: true,
-          callbacks: {
-            label: (ctx) => {
-              const idx = ctx.dataIndex;
-              const val = Number(ctx.parsed.y || 0);
-              const extraDesp = this.dreDespesas[idx] ?? 0;
-              const extraLucro = this.dreLucros[idx] ?? 0;
-              const linhas = [` ${tituloSerie}: ${this.formatarMoedaCompleta(val)}`];
-              if (this.metricaGrafico === 'receita') {
-                linhas.push(` Despesas: ${this.formatarMoedaCompleta(extraDesp)}`);
-                linhas.push(` Lucro: ${this.formatarMoedaCompleta(extraLucro)}`);
-              }
-              return linhas;
-            },
+          enabled: false,
+          external: (context: { chart: Chart; tooltip: TooltipModel<'line'> }) => {
+            this.atualizarTooltipExterno(context, 'evolucao', {
+              receitaBarColor: lineColor,
+              despesaBarColor,
+              lucroBarColor,
+              tituloSerie,
+            });
           },
         },
       },
@@ -583,7 +609,7 @@ export class HomeComponent implements OnInit, OnDestroy {
         {
           label: 'Receita',
           data: this.dreReceitas,
-          backgroundColor: dark ? '#e2e8f0' : '#4f46e5',
+          backgroundColor: receitaBarColor,
           borderRadius: 4,
           barThickness: 6,
           categoryPercentage: 0.65,
@@ -592,7 +618,7 @@ export class HomeComponent implements OnInit, OnDestroy {
         {
           label: 'Despesa',
           data: this.dreDespesas,
-          backgroundColor: dark ? '#4b5563' : '#cbd5e1',
+          backgroundColor: despesaBarColor,
           borderRadius: 4,
           barThickness: 6,
           categoryPercentage: 0.65,
@@ -601,7 +627,7 @@ export class HomeComponent implements OnInit, OnDestroy {
         {
           label: 'Lucro',
           data: this.dreLucros.map((v) => Math.max(0, v)),
-          backgroundColor: '#22c55e',
+          backgroundColor: lucroBarColor,
           borderRadius: 4,
           barThickness: 6,
           categoryPercentage: 0.65,
@@ -613,19 +639,19 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.comparativoChartOptions = {
       responsive: true,
       maintainAspectRatio: false,
+      devicePixelRatio: dpr,
       interaction: { mode: 'index', intersect: false },
       plugins: {
         legend: { display: false },
         tooltip: {
-          backgroundColor: dark ? '#1c2129' : '#0f172a',
-          titleColor: '#94a3b8',
-          bodyColor: '#f8fafc',
-          borderColor: dark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.12)',
-          borderWidth: 1,
-          padding: 10,
-          cornerRadius: 10,
-          callbacks: {
-            label: (ctx) => ` ${ctx.dataset.label}: ${this.formatarMoedaCompleta(Number(ctx.parsed.y || 0))}`,
+          enabled: false,
+          external: (context: { chart: Chart; tooltip: TooltipModel<'bar'> }) => {
+            this.atualizarTooltipExterno(context, 'comparativo', {
+              receitaBarColor,
+              despesaBarColor,
+              lucroBarColor,
+              tituloSerie,
+            });
           },
         },
       },
@@ -643,17 +669,86 @@ export class HomeComponent implements OnInit, OnDestroy {
     };
   }
 
+  private atualizarTooltipExterno(
+    context: { chart: Chart; tooltip: TooltipModel<any> },
+    alvo: 'evolucao' | 'comparativo',
+    cores: { receitaBarColor: string; despesaBarColor: string; lucroBarColor: string; tituloSerie: string }
+  ): void {
+    const { chart, tooltip } = context;
+    const atual = alvo === 'evolucao' ? this.evolucaoTooltip : this.comparativoTooltip;
+
+    if (tooltip.opacity === 0 || !tooltip.dataPoints?.length) {
+      if (atual.visivel) {
+        this.ngZone.run(() => {
+          if (alvo === 'evolucao') {
+            this.evolucaoTooltip = { ...this.evolucaoTooltip, visivel: false };
+          } else {
+            this.comparativoTooltip = { ...this.comparativoTooltip, visivel: false };
+          }
+        });
+      }
+      return;
+    }
+
+    const idx = tooltip.dataPoints[0].dataIndex;
+    const titulo = this.formatarLabelMes(this.dreMeses[idx] || tooltip.title?.[0] || '');
+    const receita = this.dreReceitas[idx] ?? 0;
+    const despesa = this.dreDespesas[idx] ?? 0;
+    const lucro = this.dreLucros[idx] ?? 0;
+
+    const itens: ChartTooltipItem[] =
+      alvo === 'evolucao' && this.metricaGrafico === 'lucro'
+        ? [{ label: 'Lucro', valor: this.formatarMoedaCompleta(lucro), cor: cores.lucroBarColor }]
+        : [
+            { label: 'Receita', valor: this.formatarMoedaCompleta(receita), cor: cores.receitaBarColor },
+            { label: 'Despesa', valor: this.formatarMoedaCompleta(despesa), cor: cores.despesaBarColor },
+            { label: 'Lucro', valor: this.formatarMoedaCompleta(lucro), cor: cores.lucroBarColor },
+          ];
+
+    const chartWidth = chart.width || 300;
+    const chartHeight = chart.height || 185;
+    const abreDireita = tooltip.caretX <= chartWidth * 0.56;
+    const lado: 'right' | 'left' = abreDireita ? 'right' : 'left';
+    const x = Math.round(abreDireita ? tooltip.caretX + 14 : tooltip.caretX - 14);
+    const margemY = itens.length > 1 ? 54 : 36;
+    const y = Math.round(Math.min(Math.max(tooltip.caretY, margemY), Math.max(margemY, chartHeight - margemY)));
+
+    if (atual.visivel && atual.titulo === titulo && atual.x === x && atual.y === y && atual.lado === lado) {
+      return;
+    }
+
+    this.ngZone.run(() => {
+      const novoEstado: ChartTooltipState = { visivel: true, titulo, x, y, lado, itens };
+      if (alvo === 'evolucao') {
+        this.evolucaoTooltip = novoEstado;
+      } else {
+        this.comparativoTooltip = novoEstado;
+      }
+    });
+  }
+
   private calcularVariacaoPct(atual: number, anterior: number): number | null {
     if (!anterior || Math.abs(anterior) < 0.01) return null;
     return ((atual - anterior) / Math.abs(anterior)) * 100;
   }
 
   private formatarLabelMes(chave: string): string {
-    const partes = String(chave || '').split('-');
-    if (partes.length < 2) return chave;
-    const mesIdx = parseInt(partes[1], 10) - 1;
-    const mes = MESES_CURTOS[mesIdx] || partes[1];
-    return `${mes}/${partes[0].slice(-2)}`;
+    const texto = String(chave || '').trim();
+    if (!texto) return '';
+    if (texto.includes('/')) {
+      const [mesStr, anoStr] = texto.split('/');
+      const mesIdx = parseInt(mesStr, 10) - 1;
+      const mes = MESES_CURTOS[mesIdx];
+      if (mes && anoStr) return `${mes}/${anoStr.slice(-2)}`;
+      return texto;
+    }
+    if (texto.includes('-')) {
+      const [anoStr, mesStr] = texto.split('-');
+      const mesIdx = parseInt(mesStr, 10) - 1;
+      const mes = MESES_CURTOS[mesIdx];
+      if (mes && anoStr) return `${mes}/${anoStr.slice(-2)}`;
+    }
+    return texto;
   }
 
   formatarMoedaCompleta(valor: number): string {
