@@ -24,6 +24,17 @@
         <div class="sidebar-inner" (click)="onSidebarClick($event)">
             <div class="sidebar-menu">
                 <mat-accordion>
+                    <a
+                      *ngIf="permite(['admin'])"
+                      routerLink="/l/home"
+                      routerLinkActive="active"
+                      [routerLinkActiveOptions]="{exact: true}"
+                      class="sidebar-menu-link"
+                    >
+                      <i class="flaticon-analytics" aria-hidden="true"></i>
+                      <span class="title">Dashboard</span>
+                    </a>
+
                     <mat-expansion-panel (opened)="panelOpenState = true" (closed)="panelOpenState = true" *ngIf="permite(['admin', 'producao', 'vendas', 'financeiro'])">
                       <mat-expansion-panel-header>
                           <mat-panel-title>
