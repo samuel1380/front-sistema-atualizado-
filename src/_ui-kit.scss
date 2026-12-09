@@ -494,6 +494,26 @@ a {
     vertical-align: baseline;
     border-radius: var(--badge-border-radius);
 }
+.badge.bg-primary,
+.badge.bg-secondary,
+.badge.bg-success,
+.badge.bg-danger,
+.badge.bg-dark {
+    color: #ffffff !important;
+}
+.badge.bg-warning,
+.badge.bg-info,
+.badge.bg-light {
+    color: #111827 !important;
+}
+.badge.bg-light.text-primary {
+    color: #464ec9 !important;
+}
+@media (forced-colors: active) {
+    .badge {
+        border: 1px solid CanvasText;
+    }
+}
 .text-bg-tagus {
     color: #fff!important;
     background-color: var(--heraBlueColor) !important;
