@@ -6,7 +6,6 @@ import { AprovacaoCadastroComponent } from './pages/aprovacao-cadastro/aprovacao
 import { CadastroComplementarEmpresaComponent } from './pages/cadastro-complementar-empresa/cadastro-complementar-empresa.component';
 import { DetalheCadastroComponent } from './pages/detalhe-cadastro/detalhe-cadastro.component';
 import { HomeComponent } from './pages/home/home.component';
-import { OdontoprintImpressaoComponent } from './pages/odontoprint-impressao/odontoprint-impressao.component';
 import { LayoutComponent } from './pages/layout/layout.component';
 import { LoginComponent } from './pages/login/login.component';
 import { ProdutoCadastroComponent } from './pages/produto-cadastro/produto-cadastro.component';
@@ -78,7 +77,6 @@ const routes: Routes = [
       { path: 'app-unauthorized', component: UnauthorizedComponent },
 
       { path: 'home', component: HomeComponent, data: { permission: ["admin", "financeiro", "vendas", "producao"] } },
-      { path: 'impressao', component: OdontoprintImpressaoComponent },
 
       { path: 'empresa', component: AprovacaoCadastroComponent, canActivate: [ AuthGuard, GuardRoutePermission ], data: { permission: ["admin"] } },
       { path: 'empresa/cadastro', component: CadastrarComponent,  canActivate: [ AuthGuard, GuardRoutePermission ],data: { permission: ["admin"] } },
