@@ -450,6 +450,21 @@ export class PacienteCadastroComponent implements OnInit, OnChanges {
     }
   }
 
+  /**
+   * Formata o nome do dentista para impressão em PDF.
+   * Mantém o prefixo "DR." automático apenas quando o nome já não começa com DR/DRA/DOUTOR/DOUTORA.
+   */
+  private formatarNomeDentistaPdf(nome?: string | null): string {
+    const nomeLimpo = (nome || '').trim().toUpperCase();
+    if (!nomeLimpo) {
+      return 'N/A';
+    }
+    if (/^(DRA?\.\s*|DRA?\s+|DOUTORA?\s+)/.test(nomeLimpo)) {
+      return nomeLimpo;
+    }
+    return `DR. ${nomeLimpo}`;
+  }
+
   async imprimirTrabalho(index: number): Promise<void> {
     try {
       const trabalho = this.trabalhosFormArray.at(index);
@@ -479,7 +494,7 @@ export class PacienteCadastroComponent implements OnInit, OnChanges {
       if (idProfissional) {
         const dentistas = this.dentistas$.getValue();
         const dentista = dentistas.find((d: Dentista) => d.idDentista === idProfissional);
-        nomeDentista = dentista?.nome ? `DR. ${dentista.nome.toUpperCase()}` : 'N/A';
+        nomeDentista = this.formatarNomeDentistaPdf(dentista?.nome);
       }
 
       // Obter serviços
@@ -735,7 +750,7 @@ export class PacienteCadastroComponent implements OnInit, OnChanges {
       if (idProfissional) {
         const dentistas = this.dentistas$.getValue();
         const dentista = dentistas.find((d: Dentista) => d.idDentista === idProfissional);
-        nomeDentista = dentista?.nome ? `DR. ${dentista.nome.toUpperCase()}` : 'N/A';
+        nomeDentista = this.formatarNomeDentistaPdf(dentista?.nome);
       }
 
       const trabalhosOrdenados = [...(pacienteCompleto.trabalhos || [])].sort((a: any, b: any) => {
