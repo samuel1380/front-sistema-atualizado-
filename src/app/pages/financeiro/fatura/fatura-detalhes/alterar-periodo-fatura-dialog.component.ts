@@ -2,7 +2,7 @@ import { Component, Inject, OnInit } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { FaturaService, AtualizarPeriodoFaturaPayload } from '../../../../../services/financeiro.fatura.service';
+import { FaturaService, AtualizarPeriodoFaturaPayload, extrairMensagemErroApi } from '../../../../../services/financeiro.fatura.service';
 
 export interface AlterarPeriodoFaturaDialogData {
   idFatura: number;
@@ -150,7 +150,7 @@ export class AlterarPeriodoFaturaDialogComponent implements OnInit {
         this.salvando = false;
         console.error('Erro ao atualizar período da fatura', err);
         this.snackBar.open(
-          err?.error?.message || err?.error?.resposta || 'Erro ao alterar período da fatura.',
+          extrairMensagemErroApi(err, 'Erro ao alterar período da fatura.'),
           'Fechar',
           { duration: 5000 }
         );

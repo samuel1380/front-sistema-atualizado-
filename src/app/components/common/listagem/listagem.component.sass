@@ -1,3 +1,61 @@
+:host
+  display: block
+  width: 100%
+  max-width: 100%
+  min-width: 0
+
+.listagem
+  width: 100%
+  max-width: 100%
+  min-width: 0
+
+  mat-card,
+  mat-card-content
+    width: 100%
+    max-width: 100%
+    min-width: 0
+
+  .tagus-mat-table
+    display: block
+    width: 100%
+    max-width: 100%
+    overflow-x: auto
+    overflow-y: visible
+    -webkit-overflow-scrolling: touch
+    scrollbar-width: auto
+    scrollbar-color: rgba(117, 127, 239, 0.55) rgba(0, 0, 0, 0.08)
+
+    &::-webkit-scrollbar
+      height: 10px
+
+    &::-webkit-scrollbar-track
+      background: rgba(0, 0, 0, 0.08)
+      border-radius: 6px
+
+    &::-webkit-scrollbar-thumb
+      background: rgba(117, 127, 239, 0.55)
+      border-radius: 6px
+
+      &:hover
+        background: rgba(117, 127, 239, 0.8)
+
+    table
+      width: 100%
+      min-width: max-content
+
+:host-context(body.dark-theme) .listagem .tagus-mat-table,
+:host-context(.dark-theme) .listagem .tagus-mat-table
+  scrollbar-color: rgba(130, 177, 255, 0.55) rgba(255, 255, 255, 0.08)
+
+  &::-webkit-scrollbar-track
+    background: rgba(255, 255, 255, 0.08)
+
+  &::-webkit-scrollbar-thumb
+    background: rgba(130, 177, 255, 0.55)
+
+    &:hover
+      background: rgba(130, 177, 255, 0.8)
+
 .linhaLista
   cursor: pointer
 

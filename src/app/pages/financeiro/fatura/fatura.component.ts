@@ -3,7 +3,7 @@ import { FormControl, FormGroup, Validators, AbstractControl, ValidationErrors }
 import { MatTableDataSource } from '@angular/material/table';
 import { Subject, BehaviorSubject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
-import { Fatura, FaturaService, Trabalho } from 'src/services/financeiro.fatura.service';
+import { Fatura, FaturaService, Trabalho, extrairMensagemErroApi } from 'src/services/financeiro.fatura.service';
 import { listarBoletosAtrasados } from 'src/services/boleto-atrasado.service';
 import { BoletosPendentesDialogComponent } from 'src/app/components/common/boletos-pendentes-dialog/boletos-pendentes-dialog.component';
 import { buscarEmpresas, buscarCadastroComplementar, atualizarPagamentoCadastroComplementar } from 'src/services/empresa.service';
@@ -368,7 +368,7 @@ export class FaturaComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           console.error('Erro ao buscar faturas para impressão', err);
-          const mensagem = err?.error?.resposta || 'Falha ao buscar faturas para impressão.';
+          const mensagem = extrairMensagemErroApi(err, 'Falha ao buscar faturas para impressão.');
           this.snackBar.open(mensagem, 'Fechar', { duration: 5000 });
         }
       });

@@ -3,7 +3,8 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import {
   DetalhamentoImpressaoItem,
   DetalhamentoImpressaoResponse,
-  FaturaService
+  FaturaService,
+  extrairMensagemErroApi
 } from 'src/services/financeiro.fatura.service';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import * as pdfMake from 'pdfmake/build/pdfmake';
@@ -72,7 +73,7 @@ export class FaturaDetalhamentoImpressaoComponent implements OnInit {
       },
       error: (err) => {
         console.error('Erro ao carregar detalhamento de impressão', err);
-        const mensagem = err?.error?.resposta || 'Falha ao carregar o detalhamento. Tente novamente.';
+        const mensagem = extrairMensagemErroApi(err, 'Falha ao carregar o detalhamento. Tente novamente.');
         this.erro = mensagem;
         this.carregando = false;
         this.snackBar.open(mensagem, 'Fechar', { duration: 5000 });

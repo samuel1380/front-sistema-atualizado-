@@ -2,7 +2,7 @@ import { Component, Inject, OnInit } from '@angular/core';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { DialogCadastroSucessoComponent } from 'src/app/components/dialog-cadastro-sucesso/dialog-cadastro-sucesso.component';
-import { FaturaService, Fatura, LancarValorFaturaDto } from 'src/services/financeiro.fatura.service';
+import { FaturaService, Fatura, LancarValorFaturaDto, extrairMensagemErroApi } from 'src/services/financeiro.fatura.service';
 import { buscarContas } from 'src/services/financeiro.conta.service';
 import { ContaElement } from '../../contas/contas.component';
 import { format } from 'date-fns';
@@ -206,7 +206,7 @@ export class LancarValorFaturaDialogComponent implements OnInit {
       this.dialogRef.close({ sucesso: true });
     } catch (error: any) {
       console.error('Erro ao lançar valor da fatura', error);
-      const mensagem = error?.error?.resposta || error?.error?.message || 'Falha ao lançar valor da fatura.';
+      const mensagem = extrairMensagemErroApi(error, 'Falha ao lançar valor da fatura.');
       alert(mensagem);
     }
   }

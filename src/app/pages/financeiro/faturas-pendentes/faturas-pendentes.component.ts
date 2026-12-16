@@ -4,7 +4,8 @@ import {
   FaturaService,
   RelatorioFaturasPendentesResponse,
   EmpresaFaturasPendentes,
-  FaturaPendenteItem
+  FaturaPendenteItem,
+  extrairMensagemErroApi
 } from 'src/services/financeiro.fatura.service';
 import * as pdfMake from 'pdfmake/build/pdfmake';
 import * as pdfFonts from 'pdfmake/build/vfs_fonts';
@@ -49,7 +50,7 @@ export class FaturasPendentesComponent implements OnInit {
         this.carregando = false;
       },
       error: (err) => {
-        this.erro = err?.error?.resposta || err?.message || 'Falha ao carregar o relatório.';
+        this.erro = extrairMensagemErroApi(err, 'Falha ao carregar o relatório.');
         this.carregando = false;
         this.snackBar.open(this.erro ?? 'Erro ao carregar.', 'Fechar', { duration: 5000 });
       }

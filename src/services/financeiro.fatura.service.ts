@@ -205,6 +205,39 @@ export interface LancarValorFaturaDto {
   }[];
 }
 
+/**
+ * Extrai uma mensagem legível de erros HTTP retornados pelo NestJS / HttpExceptionFilter,
+ * evitando a exibição de "[object Object]" quando `err.error.resposta` é um objeto.
+ */
+export function extrairMensagemErroApi(err: any, fallback: string): string {
+  const candidatos = [
+    err?.error?.resposta?.message,
+    err?.error?.resposta?.error,
+    err?.error?.resposta,
+    err?.error?.message,
+    err?.response?.data?.resposta?.message,
+    err?.response?.data?.resposta,
+    err?.response?.data?.message,
+    err?.message,
+  ];
+
+  for (const candidato of candidatos) {
+    if (typeof candidato === 'string' && candidato.trim().length > 0) {
+      return candidato.trim();
+    }
+    if (Array.isArray(candidato)) {
+      const partes = candidato
+        .map((item) => (typeof item === 'string' ? item.trim() : ''))
+        .filter(Boolean);
+      if (partes.length > 0) {
+        return partes.join('; ');
+      }
+    }
+  }
+
+  return fallback;
+}
+
 @Injectable({
   providedIn: 'root'
 })

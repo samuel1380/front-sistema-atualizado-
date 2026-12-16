@@ -1,7 +1,7 @@
 import { Component, Inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { MatDialog, MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Router } from '@angular/router';
-import { Fatura, FaturaService, MoverOrdemServicoPayload, PagarItensPayload } from 'src/services/financeiro.fatura.service';
+import { Fatura, FaturaService, MoverOrdemServicoPayload, PagarItensPayload, extrairMensagemErroApi } from 'src/services/financeiro.fatura.service';
 import { ConfirmacaoDialogComponent } from 'src/app/components/common/componentsconfirmacao-dialog.component';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { FormBuilder, FormGroup, FormArray, Validators } from '@angular/forms';
@@ -310,7 +310,7 @@ export class FaturaDetalhesComponent implements OnInit {
           },
           error: (err) => {
             console.error('Erro ao fechar fatura', err);
-            this.snackBar.open(err?.error?.resposta || 'Falha ao fechar a fatura. Tente novamente.', 'Fechar', {
+            this.snackBar.open(extrairMensagemErroApi(err, 'Falha ao fechar a fatura. Tente novamente.'), 'Fechar', {
               duration: 5000
             });
           }
@@ -341,7 +341,7 @@ export class FaturaDetalhesComponent implements OnInit {
           },
           error: (err) => {
             console.error('Erro ao reabrir fatura', err);
-            this.snackBar.open(err?.error?.resposta || err?.error?.message || 'Falha ao reabrir a fatura. Tente novamente.', 'Fechar', {
+            this.snackBar.open(extrairMensagemErroApi(err, 'Falha ao reabrir a fatura. Tente novamente.'), 'Fechar', {
               duration: 5000
             });
           }
@@ -394,7 +394,7 @@ export class FaturaDetalhesComponent implements OnInit {
           },
           error: (err) => {
             console.error('Erro ao solicitar devolução', err);
-            this.snackBar.open(err?.error?.resposta || 'Falha ao solicitar devolução. Tente novamente.', 'Fechar', {
+            this.snackBar.open(extrairMensagemErroApi(err, 'Falha ao solicitar devolução. Tente novamente.'), 'Fechar', {
               duration: 5000
             });
           }
@@ -531,7 +531,7 @@ export class FaturaDetalhesComponent implements OnInit {
         },
         error: (err) => {
           console.error('Erro ao realizar baixa de pagamento', err);
-          this.snackBar.open(err?.error?.resposta || 'Falha ao realizar a baixa de um ou mais itens.', 'Fechar', {
+          this.snackBar.open(extrairMensagemErroApi(err, 'Falha ao realizar a baixa de um ou mais itens.'), 'Fechar', {
             duration: 5000
           });
         }
@@ -618,7 +618,7 @@ export class FaturaDetalhesComponent implements OnInit {
         this.refreshFaturaData();
       },
       error: (err) => {
-        this.snackBar.open(err?.error?.resposta || 'Falha ao recalcular a fatura.', 'Fechar', {
+        this.snackBar.open(extrairMensagemErroApi(err, 'Falha ao recalcular a fatura.'), 'Fechar', {
           duration: 5000
         });
       }
@@ -649,10 +649,31 @@ export class FaturaDetalhesComponent implements OnInit {
     });
   }
 
-  trocarFaturaOrdemServico(os: any): void {
-    const idEmpresa = os?.idEmpresa || (this.fatura as any).empresa?.idEmpresa;
+  podeTrocarFatura(): boolean {
+    const statusPermitidos = ['ABERTA', 'AGUARDANDO_DEVOLUCAO', 'PAGA_PARCIALMENTE'];
+    return statusPermitidos.includes(this.fatura?.status);
+  }
 
-    if (!idEmpresa) {
+  get tooltipTrocarFatura(): string {
+    if (this.fatura?.status === 'PAGA') {
+      return 'Fatura já paga. Clique em "Reabrir Fatura" antes de mover trabalhos.';
+    }
+    if (this.fatura?.status === 'FECHADA' || this.fatura?.status === 'CANCELADA') {
+      return 'Não é possível mover trabalhos de uma fatura fechada ou cancelada.';
+    }
+    return 'Trocar Fatura';
+  }
+
+  trocarFaturaOrdemServico(os: any): void {
+    if (!this.podeTrocarFatura()) {
+      this.snackBar.open(this.tooltipTrocarFatura, 'Fechar', { duration: 5000 });
+      return;
+    }
+
+    const idEmpresaRaw = os?.idEmpresa || (this.fatura as any).empresa?.idEmpresa || this.fatura?.idEmpresa;
+    const idEmpresa = Number(idEmpresaRaw);
+
+    if (!idEmpresa || isNaN(idEmpresa)) {
       this.snackBar.open('Não foi possível identificar a empresa da fatura.', 'Fechar', { duration: 3000 });
       return;
     }
@@ -669,12 +690,16 @@ export class FaturaDetalhesComponent implements OnInit {
     dialogRef.afterClosed().subscribe(resultado => {
       if (resultado) {
         const payload: MoverOrdemServicoPayload = {
-          idOrdemServico: os.idOrdemServico,
+          idOrdemServico: Number(os.idOrdemServico),
           idEmpresa: idEmpresa,
-          idFaturaDestino: resultado.idFaturaDestino !== undefined ? resultado.idFaturaDestino : null,
-          anoDestino: resultado.anoDestino,
-          mesDestino: resultado.mesDestino,
         };
+
+        if (resultado.tipo === 'FATURA' && resultado.idFaturaDestino) {
+          payload.idFaturaDestino = Number(resultado.idFaturaDestino);
+        } else if (resultado.tipo === 'MES' && resultado.anoDestino && resultado.mesDestino) {
+          payload.anoDestino = Number(resultado.anoDestino);
+          payload.mesDestino = Number(resultado.mesDestino);
+        }
 
         this.faturaService.moverOrdemServico(payload).subscribe({
           next: () => {
@@ -685,7 +710,7 @@ export class FaturaDetalhesComponent implements OnInit {
           error: (err) => {
             console.error('Erro ao mover ordem de serviço', err);
             this.snackBar.open(
-              err?.error?.message || err?.error?.resposta || 'Falha ao mover a ordem de serviço. Tente novamente.',
+              extrairMensagemErroApi(err, 'Falha ao mover a ordem de serviço. Tente novamente.'),
               'Fechar',
               { duration: 5000 }
             );
@@ -741,7 +766,7 @@ export class FaturaDetalhesComponent implements OnInit {
           },
           error: (err) => {
             console.error('Erro ao aplicar desconto', err);
-            const mensagemErro = err?.error?.message || err?.error?.resposta || 'Falha ao aplicar desconto. Tente novamente.';
+            const mensagemErro = extrairMensagemErroApi(err, 'Falha ao aplicar desconto. Tente novamente.');
             this.snackBar.open(mensagemErro, 'Fechar', { duration: 5000 });
           }
         });
@@ -835,7 +860,7 @@ export class FaturaDetalhesComponent implements OnInit {
           },
           error: (err) => {
             console.error('Erro ao dividir fatura', err);
-            const msg = err?.error?.resposta || err?.error?.message || 'Falha ao dividir fatura.';
+            const msg = extrairMensagemErroApi(err, 'Falha ao dividir fatura.');
             this.snackBar.open(msg, 'Fechar', { duration: 5000 });
           }
         });

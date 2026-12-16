@@ -120,9 +120,11 @@
               </p>
             </mat-panel-title>
             <mat-panel-description class="open-trabalho-justify-end">
-              <button mat-icon-button color="accent" (click)="trocarFaturaOrdemServico(os); $event.stopPropagation()" title="Trocar Fatura">
-                <mat-icon>swap_horiz</mat-icon>
-              </button>
+              <span [matTooltip]="tooltipTrocarFatura" (click)="$event.stopPropagation()">
+                <button mat-icon-button color="accent" [disabled]="!podeTrocarFatura()" (click)="trocarFaturaOrdemServico(os); $event.stopPropagation()" [attr.aria-label]="tooltipTrocarFatura">
+                  <mat-icon>swap_horiz</mat-icon>
+                </button>
+              </span>
               <button mat-icon-button color="primary" (click)="abrirTrabalho(os.trabalho.idPaciente, $event); $event.stopPropagation()" title="Abrir trabalho em nova aba">
                 <mat-icon>open_in_new</mat-icon>
               </button>

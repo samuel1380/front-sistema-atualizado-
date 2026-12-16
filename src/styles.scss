@@ -5668,6 +5668,72 @@ body.dark-theme,
             color: #f1f5f9 !important;
         }
     }
+
+    // Contraste no modal Detalhes da Fatura (itens pagos, retrabalho e badges)
+    app-fatura-detalhes {
+        .fatura-cabecalho-empresa {
+            border-bottom-color: rgba(255, 255, 255, 0.12) !important;
+
+            .empresa-cnpj {
+                color: rgba(255, 255, 255, 0.72) !important;
+            }
+        }
+
+        tr.item-pago,
+        tr.mat-mdc-row.item-pago {
+            background-color: rgba(46, 160, 67, 0.22) !important;
+
+            td,
+            .mat-mdc-cell,
+            span {
+                color: #e6f4ea !important;
+            }
+        }
+
+        tr.retrabalho-servico-row,
+        tr.mat-mdc-row.retrabalho-servico-row {
+            background-color: rgba(255, 255, 255, 0.06) !important;
+
+            td,
+            .mat-mdc-cell {
+                color: #e2e8f0 !important;
+            }
+        }
+
+        tr.linha-devolucao-pendente {
+            background-color: rgba(66, 165, 245, 0.16) !important;
+        }
+
+        .badge-situacao-devolucao {
+            color: #90caf9 !important;
+        }
+
+        .status-pendente {
+            color: #ff8a80 !important;
+        }
+
+        .status-enviado {
+            color: #82b1ff !important;
+        }
+
+        .status-pago {
+            color: #69f0ae !important;
+        }
+
+        .status-outro {
+            color: #ffd180 !important;
+        }
+    }
+}
+
+// Rolagem horizontal acessível no desktop para tabelas largas (ex.: Contas a Receber / Contas a Pagar)
+app-listagem .tagus-mat-table {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: visible;
+    -webkit-overflow-scrolling: touch;
 }
 
 

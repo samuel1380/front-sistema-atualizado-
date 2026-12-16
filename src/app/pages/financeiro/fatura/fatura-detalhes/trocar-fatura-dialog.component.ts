@@ -68,10 +68,11 @@ export class TrocarFaturaDialogComponent implements OnInit {
 
   carregarFaturas(): void {
     this.carregandoFaturas = true;
+    const statusAbertos = ['ABERTA', 'AGUARDANDO_DEVOLUCAO'];
     this.faturaService.listarFaturasPorEmpresa(this.data.idEmpresa).subscribe({
       next: (faturas) => {
         this.faturasDisponiveis = (faturas || []).filter(
-          f => f.idFatura !== this.data.idFaturaAtual && f.status === 'ABERTA'
+          f => f.idFatura !== this.data.idFaturaAtual && statusAbertos.includes(f.status)
         );
         if (this.faturasDisponiveis.length > 0) {
           this.idFaturaSelecionada = this.faturasDisponiveis[0].idFatura;

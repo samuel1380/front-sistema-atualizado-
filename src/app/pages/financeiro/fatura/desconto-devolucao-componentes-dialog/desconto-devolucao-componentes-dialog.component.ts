@@ -3,7 +3,7 @@ import { FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@ang
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
-import { FaturaService, Fatura } from 'src/services/financeiro.fatura.service';
+import { FaturaService, Fatura, extrairMensagemErroApi } from 'src/services/financeiro.fatura.service';
 import { Observable, of, Subscription, combineLatest, BehaviorSubject } from 'rxjs';
 import { map, startWith } from 'rxjs/operators';
 
@@ -435,7 +435,7 @@ export class DescontoDevolucaoComponentesDialogComponent implements OnInit, OnDe
       },
       error: (err) => {
         console.error('Erro ao salvar devoluções', err);
-        this.snackBar.open(err?.error?.resposta || 'Falha ao salvar desconto. Tente novamente.', 'Fechar', { duration: 5000 });
+        this.snackBar.open(extrairMensagemErroApi(err, 'Falha ao salvar desconto. Tente novamente.'), 'Fechar', { duration: 5000 });
         this.salvando = false;
       }
     });

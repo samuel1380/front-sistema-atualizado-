@@ -1,0 +1,26 @@
+:host
+  display: block
+  width: 100%
+  max-width: 100%
+  min-width: 0
+
+.contas-tabela-wrapper
+  width: 100%
+  max-width: 100%
+  min-width: 0
+
+  ::ng-deep
+    app-listagem
+      .mat-mdc-card-content
+        .tagus-mat-table
+          .mat-mdc-table
+            .mdc-data-table__header-cell,
+            .mdc-data-table__cell
+              padding: 10px 12px !important
+              font-size: 13.5px
+
+            .mat-column-descricao
+              min-width: 180px
+              max-width: 280px
+              white-space: normal !important
+              line-height: 1.35

@@ -80,3 +80,45 @@ $status-colors: ("pendente": red, "enviado": blue, "pago": green, "outro": orang
 
   .mat-icon
     font-size: 14px !important
+
+:host-context(body.dark-theme),
+:host-context(.dark-theme)
+  .trabalho-item
+    border-bottom-color: rgba(255, 255, 255, 0.12)
+
+  .fatura-cabecalho-empresa
+    border-bottom-color: rgba(255, 255, 255, 0.12)
+
+    .empresa-cnpj
+      color: rgba(255, 255, 255, 0.72)
+
+  .item-pago
+    background-color: rgba(46, 160, 67, 0.22) !important
+
+    td,
+    span
+      color: #e6f4ea !important
+
+  .retrabalho-servico-row
+    background-color: rgba(255, 255, 255, 0.06) !important
+
+    td
+      color: #e2e8f0 !important
+
+  .linha-devolucao-pendente
+    background-color: rgba(66, 165, 245, 0.16) !important
+
+  .badge-situacao-devolucao
+    color: #90caf9
+
+  .status-pendente
+    color: #ff8a80
+
+  .status-enviado
+    color: #82b1ff
+
+  .status-pago
+    color: #69f0ae
+
+  .status-outro
+    color: #ffd180
