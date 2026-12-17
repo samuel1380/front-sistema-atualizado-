@@ -13,6 +13,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { buscarAssociacoesPorEmpresa, cadastrarEmpresaTabelaPreco, atualizarEmpresaTabelaPreco, desativarAssociacao } from '../../../services/empresaTabelaPreco.service';
 import { buscarTabelasMatriz, buscarVersoesTabela } from '../../../services/tabelaPrecoProduto.service';
 import { format } from 'date-fns';
+import { extrairMensagemErroApi } from '../../../services/financeiro.fatura.service';
 
 export class MyErrorStateMatcher implements ErrorStateMatcher {
   isErrorState(control: FormControl | null, form: FormGroupDirective | NgForm | null): boolean {
@@ -185,12 +186,12 @@ export class CadastrarComponent {
         numeroDocumentoResponsavelTecnico: this.numeroDocumentoResponsavel.value,
         nomeResponsavelFinanceiro: this.contatoFinanceiroFormControl.value,
         telefoneFinanceiro: this.telefoneFinanceiroFormControl.value,
-        emailFinanceiro: this.emailFinanceiroFormControl.value,
+        emailFinanceiro: (this.emailFinanceiroFormControl.value || '').trim(),
         nomeResponsavel: this.contatoOperacionalFormControl.value,
         telefone: this.telefoneOperacionalFormControl.value,
-        email: this.emailOperacionalFormControl.value,
+        email: (this.emailOperacionalFormControl.value || '').trim(),
 
-        cep: this.cepFormControl.value?.toString(),
+        cep: this.cepFormControl.value?.toString().trim(),
         logradouro: this.logradouroFormControl.value,
         bairro: this.bairroFormControl.value,
         cidade: this.cidadeFormControl.value,
@@ -206,12 +207,12 @@ export class CadastrarComponent {
         numeroDocumentoResponsavelTecnico: this.numeroDocumentoResponsavel.value,
         nomeResponsavelFinanceiro: this.contatoFinanceiroFormControl.value,
         telefoneFinanceiro: this.telefoneFinanceiroFormControl.value,
-        emailFinanceiro: this.emailFinanceiroFormControl.value,
+        emailFinanceiro: (this.emailFinanceiroFormControl.value || '').trim(),
         nomeResponsavel: this.contatoOperacionalFormControl.value,
         telefone: this.telefoneOperacionalFormControl.value,
-        email: this.emailOperacionalFormControl.value,
+        email: (this.emailOperacionalFormControl.value || '').trim(),
 
-        cep: this.cepFormControl.value?.toString(),
+        cep: this.cepFormControl.value?.toString().trim(),
         logradouro: this.logradouroFormControl.value,
         bairro: this.bairroFormControl.value,
         cidade: this.cidadeFormControl.value,
@@ -228,42 +229,73 @@ export class CadastrarComponent {
       }
 
       if (result.status == 201 || result.status == 200) {
-        this.onSubmitCadastroComplementar(result.data.idEmpresa, cadastroEmpresaPayload);
+        const idEmpresaSalva = result.data?.idEmpresa ?? this.empresa?.idEmpresa ?? this.idEmpresa;
+        if (idEmpresaSalva) {
+          this.idEmpresa = String(idEmpresaSalva);
+          this.empresa = {
+            ...(this.empresa || {}),
+            ...(result.data || {}),
+            idEmpresa: Number(idEmpresaSalva),
+          };
+        }
+        await this.onSubmitCadastroComplementar(String(idEmpresaSalva), cadastroEmpresaPayload);
         return;
       }
 
     }
-    catch (e) {
-      this.dialog.open(ErroTenteMaisTardeComponent, {
-        width: '50%',
-        enterAnimationDuration: `100ms`,
-        exitAnimationDuration: `100ms`,
+    catch (e: any) {
+      console.error('Erro ao salvar empresa', e);
+      let mensagem = extrairMensagemErroApi(e, 'Erro ao cadastrar empresa. Verifique os dados e tente novamente.');
+      if (mensagem === 'Email inválido') {
+        mensagem = 'Já existe uma empresa cadastrada com este e-mail (ou o e-mail informado é inválido).';
+      }
+      this._snackBar.open(mensagem, 'Fechar', {
+        horizontalPosition: 'end',
+        verticalPosition: 'top',
+        duration: 7 * 1000
       });
     }
   }
 
   async onSubmitCadastroComplementar(idEmpresa: string, cadastroEmpresaPayload: any) {
+        const idEmpresaNum = Number(idEmpresa);
         const cor = this.coresControl.getRawValue();
-        const dentistas = this.dentistaEmpresa.map((dentista) => {
-          return { ...dentista, idEmpresa: idEmpresa }
-        });
+        const dentistas = (this.dentistaEmpresa || [])
+          .filter((dentista) => (dentista?.nome || '').trim() !== '' || (dentista?.email || '').trim() !== '')
+          .map((dentista) => {
+            return {
+              ...dentista,
+              nome: (dentista.nome || '').trim(),
+              email: (dentista.email || '').trim(),
+              idEmpresa: String(idEmpresaNum)
+            };
+          });
 
-        const dadosComplementaresDto = {
-          idCadastroComplementarEmpresa: idEmpresa,
-          porcentagemDesconto: this.descontoFormControl.value || 0,
-          utilizaInterfaces: this.interfacesTBaseFormControl.value,
-          scannerProprio: this.scannerProprioFormControl.value,
+        const tabelaRaw = this.tabelaDePrecoProdutoFormControl.value;
+        const idTabelaPrecoProduto =
+          tabelaRaw !== null && tabelaRaw !== undefined && String(tabelaRaw).trim() !== '' && !isNaN(Number(tabelaRaw))
+            ? Number(tabelaRaw)
+            : undefined;
+
+        const dadosComplementaresDto: any = {
+          idCadastroComplementarEmpresa: idEmpresaNum,
+          porcentagemDesconto: Number(this.descontoFormControl.value || 0),
+          utilizaInterfaces: !!this.interfacesTBaseFormControl.value,
+          scannerProprio: !!this.scannerProprioFormControl.value,
           produtos: [],
           componentes: [],
-          cores: [{ idCor: cor }],
+          cores: cor ? [{ idCor: cor }] : [],
           dentistas,
-          idTabelaPrecoProduto: this.tabelaDePrecoProdutoFormControl.value,
         };
 
-        try {
-          const result = await cadastrarCadastroComplementar(dadosComplementaresDto, idEmpresa);
+        if (idTabelaPrecoProduto !== undefined) {
+          dadosComplementaresDto.idTabelaPrecoProduto = idTabelaPrecoProduto;
+        }
 
-          if (result?.status == 201) {
+        try {
+          const result = await cadastrarCadastroComplementar(dadosComplementaresDto, String(idEmpresaNum));
+
+          if (result?.status == 201 || result?.status == 200) {
             this._snackBar.open('Salvo com sucesso', 'fechar', {
               horizontalPosition: 'end',
               verticalPosition: 'top',
@@ -273,11 +305,13 @@ export class CadastrarComponent {
             return;
           }
         }
-        catch (e) {
-          this._snackBar.open('Erro ao salvar dados do parceiro', 'fechar', {
+        catch (e: any) {
+          console.error('Erro ao salvar cadastro complementar', e);
+          const mensagem = extrairMensagemErroApi(e, 'Erro ao salvar dados do parceiro');
+          this._snackBar.open(mensagem, 'fechar', {
             horizontalPosition: 'end',
             verticalPosition: 'top',
-            duration: 5 * 1000
+            duration: 7 * 1000
           });
         }
   }
