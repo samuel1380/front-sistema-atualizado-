@@ -5229,6 +5229,31 @@ body.dark-theme,
     .contentCadastro {
         background-color: #14171c !important;
         color: var(--whiteColor) !important;
+
+        .associacao-form-box {
+            background-color: #1c2028 !important;
+            border-color: #2f3542 !important;
+            color: var(--whiteColor) !important;
+
+            h4 {
+                color: var(--whiteColor) !important;
+            }
+        }
+
+        .associacao-item-card {
+            background-color: #181c23 !important;
+            border-color: #2f3542 !important;
+            color: var(--whiteColor) !important;
+
+            .versao-badge {
+                color: #b0b7c3 !important;
+            }
+        }
+
+        .associacao-empty-box {
+            border-color: #3a4150 !important;
+            color: #a0a8b8 !important;
+        }
     }
     .cardList:hover {
         background-color: #1e2227 !important;

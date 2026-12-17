@@ -89,6 +89,7 @@ export class CadastrarComponent {
   matcher = new MyErrorStateMatcher();
 
   aprovado: boolean = false;
+  salvando: boolean = false;
 
   private _snackBar = inject(MatSnackBar);
 
@@ -170,8 +171,36 @@ export class CadastrarComponent {
     event.preventDefault();
     event.stopPropagation();
 
+    if (this.salvando) {
+      return;
+    }
+
+    if (
+      !this.idEmpresa &&
+      this.mostrarFormularioNovaAssociacao &&
+      this.novaAssociacaoTabelaPrecoFormControl.value !== null &&
+      this.novaAssociacaoTabelaPrecoFormControl.value !== undefined
+    ) {
+      const associacaoAdicionada = await this.salvarAssociacaoTabelaPreco();
+      if (!associacaoAdicionada) {
+        return;
+      }
+    }
+
     if (this.validaCadastro()) {
       return;
+    }
+
+    if (
+      this.idEmpresa &&
+      this.mostrarFormularioNovaAssociacao &&
+      this.novaAssociacaoTabelaPrecoFormControl.value !== null &&
+      this.novaAssociacaoTabelaPrecoFormControl.value !== undefined
+    ) {
+      const associacaoSalva = await this.salvarAssociacaoTabelaPreco();
+      if (!associacaoSalva) {
+        return;
+      }
     }
 
     let cadastroEmpresaPayload = {};
@@ -220,6 +249,7 @@ export class CadastrarComponent {
       }
     }
 
+    this.salvando = true;
     try {
       let result;
       if(!this.empresa) {
@@ -254,7 +284,73 @@ export class CadastrarComponent {
         verticalPosition: 'top',
         duration: 7 * 1000
       });
+    } finally {
+      this.salvando = false;
     }
+  }
+
+  private obterIdTabelaPrecoPadrao(): number | undefined {
+    const associacoesAtivas = (this.associacoesTabelaPreco || []).filter(
+      (assoc) => assoc && assoc.ativo !== 0 && assoc.ativo !== false && assoc.idTabelaPrecoProduto
+    );
+
+    if (associacoesAtivas.length > 0) {
+      const vigente = associacoesAtivas.find((assoc) => {
+        const status = this.calcularStatusAssociacao(assoc);
+        return status === 'Vigente' || status.startsWith('Vence');
+      });
+      const escolhida = vigente || associacoesAtivas[0];
+      return Number(escolhida.idTabelaPrecoProduto);
+    }
+
+    const tabelaRaw = this.tabelaDePrecoProdutoFormControl.value;
+    if (tabelaRaw !== null && tabelaRaw !== undefined && String(tabelaRaw).trim() !== '' && !isNaN(Number(tabelaRaw))) {
+      return Number(tabelaRaw);
+    }
+
+    return undefined;
+  }
+
+  private async salvarAssociacoesPendentes(idEmpresaNum: number): Promise<boolean> {
+    const pendentes = (this.associacoesTabelaPreco || []).filter((assoc) => assoc?._pendente);
+    if (pendentes.length === 0) {
+      return true;
+    }
+
+    for (const assoc of pendentes) {
+      const payload: any = {
+        idEmpresa: idEmpresaNum,
+        idTabelaPrecoProduto: Number(assoc.idTabelaPrecoProduto),
+        dataInicio: assoc.dataInicio,
+      };
+      if (assoc.dataFim) {
+        payload.dataFim = assoc.dataFim;
+      }
+
+      try {
+        const res = await cadastrarEmpresaTabelaPreco(payload);
+        if (res?.status === 201 || res?.status === 200) {
+          assoc._pendente = false;
+          if (res.data?.idEmpresaTabelaPreco) {
+            assoc.idEmpresaTabelaPreco = res.data.idEmpresaTabelaPreco;
+          }
+        }
+      } catch (e: any) {
+        console.error('Erro ao salvar associação de tabela de preço pendente', e);
+        const mensagem = extrairMensagemErroApi(
+          e,
+          'Empresa cadastrada, mas houve erro ao vincular a tabela de preço.'
+        );
+        this._snackBar.open(mensagem, 'Fechar', {
+          horizontalPosition: 'end',
+          verticalPosition: 'top',
+          duration: 7 * 1000
+        });
+        return false;
+      }
+    }
+
+    return true;
   }
 
   async onSubmitCadastroComplementar(idEmpresa: string, cadastroEmpresaPayload: any) {
@@ -271,11 +367,7 @@ export class CadastrarComponent {
             };
           });
 
-        const tabelaRaw = this.tabelaDePrecoProdutoFormControl.value;
-        const idTabelaPrecoProduto =
-          tabelaRaw !== null && tabelaRaw !== undefined && String(tabelaRaw).trim() !== '' && !isNaN(Number(tabelaRaw))
-            ? Number(tabelaRaw)
-            : undefined;
+        const idTabelaPrecoProduto = this.obterIdTabelaPrecoPadrao();
 
         const dadosComplementaresDto: any = {
           idCadastroComplementarEmpresa: idEmpresaNum,
@@ -296,6 +388,11 @@ export class CadastrarComponent {
           const result = await cadastrarCadastroComplementar(dadosComplementaresDto, String(idEmpresaNum));
 
           if (result?.status == 201 || result?.status == 200) {
+            const associacoesOk = await this.salvarAssociacoesPendentes(idEmpresaNum);
+            if (!associacoesOk) {
+              return;
+            }
+
             this._snackBar.open('Salvo com sucesso', 'fechar', {
               horizontalPosition: 'end',
               verticalPosition: 'top',
@@ -493,7 +590,11 @@ export class CadastrarComponent {
     try {
       const response = await buscarAssociacoesPorEmpresa(parseInt(this.idEmpresa));
       if (response.status === 200) {
-        this.associacoesTabelaPreco = Array.isArray(response.data) ? response.data : [response.data];
+        const pendentes = (this.associacoesTabelaPreco || []).filter((a) => a?._pendente);
+        const doBackend = response.data
+          ? (Array.isArray(response.data) ? response.data : [response.data])
+          : [];
+        this.associacoesTabelaPreco = [...pendentes, ...doBackend];
       }
     } catch (error) {
       console.error('Erro ao carregar associações de tabela de preço:', error);
@@ -512,6 +613,7 @@ export class CadastrarComponent {
           this.tabelasDisponiveis.push({
             idTabelaPrecoProduto: matriz.idTabelaPrecoProduto,
             nome: matriz.nome,
+            nomeOriginal: matriz.nome,
             isMatriz: true,
             numeroVersao: null
           });
@@ -526,6 +628,7 @@ export class CadastrarComponent {
                   this.tabelasDisponiveis.push({
                     idTabelaPrecoProduto: versao.idTabelaPrecoProduto,
                     nome: `${matriz.nome} - Versão ${versao.numeroVersao || 'N/A'}`,
+                    nomeOriginal: versao.nome || matriz.nome,
                     isMatriz: false,
                     numeroVersao: versao.numeroVersao
                   });
@@ -635,28 +738,72 @@ export class CadastrarComponent {
     return true;
   }
 
-  async salvarAssociacaoTabelaPreco(event?: Event) {
+  private normalizarDataParaDiaUTC(data: string | Date | null | undefined): Date | null {
+    if (!data) return null;
+    if (typeof data === 'string') {
+      const match = data.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (match) {
+        return new Date(Date.UTC(parseInt(match[1], 10), parseInt(match[2], 10) - 1, parseInt(match[3], 10), 0, 0, 0, 0));
+      }
+      const d = new Date(data);
+      return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 0, 0, 0, 0));
+    }
+    return new Date(Date.UTC(data.getFullYear(), data.getMonth(), data.getDate(), 0, 0, 0, 0));
+  }
+
+  private datasSobrepoem(inicio1: Date, fim1: Date | null, inicio2: Date, fim2: Date | null): boolean {
+    if (!fim1) {
+      return !fim2 || inicio1.getTime() <= fim2.getTime();
+    }
+    if (!fim2) {
+      return inicio2.getTime() <= fim1.getTime();
+    }
+    return inicio1.getTime() <= fim2.getTime() && inicio2.getTime() <= fim1.getTime();
+  }
+
+  private validarSobreposicaoLocal(dataInicio: Date, dataFim: Date | null, excluirAssociacao?: any): string | null {
+    const inicioNovo = this.normalizarDataParaDiaUTC(dataInicio);
+    const fimNovo = this.normalizarDataParaDiaUTC(dataFim);
+    if (!inicioNovo) return null;
+
+    for (const assoc of this.associacoesTabelaPreco || []) {
+      if (assoc === excluirAssociacao) continue;
+      if (assoc?.ativo === 0 || assoc?.ativo === false) continue;
+
+      const inicioExistente = this.normalizarDataParaDiaUTC(assoc.dataInicio);
+      const fimExistente = this.normalizarDataParaDiaUTC(assoc.dataFim);
+      if (!inicioExistente) continue;
+
+      if (this.datasSobrepoem(inicioNovo, fimNovo, inicioExistente, fimExistente)) {
+        const inicioTxt = this.formatarDataAssociacao(assoc.dataInicio);
+        const fimTxt = assoc.dataFim ? this.formatarDataAssociacao(assoc.dataFim) : 'indefinidamente';
+        return `Já existe uma associação vigente para esta empresa no período de ${inicioTxt} a ${fimTxt}. Não é possível criar associações com períodos sobrepostos.`;
+      }
+    }
+
+    return null;
+  }
+
+  async salvarAssociacaoTabelaPreco(event?: Event): Promise<boolean> {
     if (event) {
       event.preventDefault();
       event.stopPropagation();
     }
     if (!this.validarDatasAssociacao()) {
       this._snackBar.open('A data de fim deve ser maior que a data de início', 'Fechar', { duration: 5000 });
-      return;
+      return false;
     }
 
     if (this.novaAssociacaoTabelaPrecoFormControl.invalid || this.novaAssociacaoDataInicioFormControl.invalid) {
+      this.novaAssociacaoTabelaPrecoFormControl.markAllAsTouched();
+      this.novaAssociacaoDataInicioFormControl.markAllAsTouched();
       this._snackBar.open('Por favor, preencha todos os campos obrigatórios', 'Fechar', { duration: 5000 });
-      return;
-    }
-
-    if (!this.idEmpresa) {
-      this._snackBar.open('ID da empresa não encontrado', 'Fechar', { duration: 5000 });
-      return;
+      return false;
     }
 
     const dataInicio = this.novaAssociacaoDataInicioFormControl.value!;
     const dataFim = this.novaAssociacaoDataFimFormControl.value;
+    const idTabelaSelecionada = Number(this.novaAssociacaoTabelaPrecoFormControl.value!);
 
     // Função para normalizar data: extrai apenas ano, mês e dia, ignorando hora e timezone
     const normalizarDataParaISO = (data: Date): string => {
@@ -668,20 +815,87 @@ export class CadastrarComponent {
       return dataUTC.toISOString();
     };
 
-    const payload: any = {
-      idEmpresa: parseInt(this.idEmpresa),
-      idTabelaPrecoProduto: this.novaAssociacaoTabelaPrecoFormControl.value!,
-      dataInicio: normalizarDataParaISO(dataInicio)
-    };
-
-    // Incluir dataFim apenas se fornecida
+    const dataInicioISO = normalizarDataParaISO(dataInicio);
+    let dataFimISO: string | null = null;
     if (dataFim) {
       const ano = dataFim.getFullYear();
       const mes = dataFim.getMonth();
       const dia = dataFim.getDate();
       // Para data fim, usar fim do dia (23:59:59.999) em UTC
       const dataFimUTC = new Date(Date.UTC(ano, mes, dia, 23, 59, 59, 999));
-      payload.dataFim = dataFimUTC.toISOString();
+      dataFimISO = dataFimUTC.toISOString();
+    }
+
+    // Durante o cadastro inicial (empresa ainda não salva no banco) ou editando associação pendente,
+    // mantém a associação na lista local e persiste automaticamente ao clicar em "Cadastrar".
+    if (!this.idEmpresa || this.associacaoEditando?._pendente) {
+      const erroSobreposicao = this.validarSobreposicaoLocal(dataInicio, dataFim, this.associacaoEditando);
+      if (erroSobreposicao) {
+        this._snackBar.open(erroSobreposicao, 'Fechar', {
+          duration: 6000,
+          horizontalPosition: 'right',
+          verticalPosition: 'top'
+        });
+        return false;
+      }
+
+      const tabelaInfo = this.tabelasDisponiveis.find(
+        (t) => Number(t.idTabelaPrecoProduto) === idTabelaSelecionada
+      );
+
+      const associacaoLocal: any = {
+        _localId: this.associacaoEditando?._localId || `local-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        _pendente: true,
+        ativo: 1,
+        idTabelaPrecoProduto: idTabelaSelecionada,
+        dataInicio: dataInicioISO,
+        dataFim: dataFimISO,
+        tabelaPrecoProduto: {
+          idTabelaPrecoProduto: idTabelaSelecionada,
+          nome: tabelaInfo?.nomeOriginal || tabelaInfo?.nome || 'N/A',
+          numeroVersao: tabelaInfo?.numeroVersao || null,
+        }
+      };
+
+      if (this.associacaoEditando) {
+        const idx = this.associacoesTabelaPreco.indexOf(this.associacaoEditando);
+        if (idx >= 0) {
+          this.associacoesTabelaPreco[idx] = associacaoLocal;
+        } else {
+          this.associacoesTabelaPreco.push(associacaoLocal);
+        }
+      } else {
+        this.associacoesTabelaPreco.push(associacaoLocal);
+      }
+
+      this.associacoesTabelaPreco.sort((a, b) => {
+        const dA = this.normalizarDataParaDiaUTC(a.dataInicio)?.getTime() || 0;
+        const dB = this.normalizarDataParaDiaUTC(b.dataInicio)?.getTime() || 0;
+        return dB - dA;
+      });
+
+      const estavaEditando = !!this.associacaoEditando;
+      this.cancelarFormularioAssociacao();
+      this._snackBar.open(
+        estavaEditando
+          ? 'Associação atualizada na lista!'
+          : 'Tabela de preço adicionada! Ela será salva ao concluir o cadastro.',
+        'Fechar',
+        { duration: 3500 }
+      );
+      return true;
+    }
+
+    const payload: any = {
+      idEmpresa: parseInt(this.idEmpresa),
+      idTabelaPrecoProduto: idTabelaSelecionada,
+      dataInicio: dataInicioISO
+    };
+
+    if (dataFimISO) {
+      payload.dataFim = dataFimISO;
+    } else if (this.associacaoEditando) {
+      payload.dataFim = null;
     }
 
     try {
@@ -696,21 +910,18 @@ export class CadastrarComponent {
         this._snackBar.open('Associação salva com sucesso!', 'Fechar', { duration: 3000 });
         this.cancelarFormularioAssociacao();
         await this.carregarAssociacoesTabelaPreco();
+        return true;
       }
+      return false;
     } catch (e: any) {
       console.error('Erro ao salvar associação', e);
-      const mensagemErro = e?.response?.data?.message 
-        || e?.response?.data?.resposta?.message
-        || e?.error?.message
-        || e?.error?.resposta
-        || e?.message
-        || 'Erro ao salvar associação. Tente novamente.';
-      
+      const mensagemErro = extrairMensagemErroApi(e, 'Erro ao salvar associação. Tente novamente.');
       this._snackBar.open(mensagemErro, 'Fechar', { 
         duration: 5000,
         horizontalPosition: 'right',
         verticalPosition: 'top'
       });
+      return false;
     }
   }
 
@@ -719,6 +930,19 @@ export class CadastrarComponent {
       event.preventDefault();
       event.stopPropagation();
     }
+
+    if (associacao?._pendente || !associacao?.idEmpresaTabelaPreco) {
+      const idx = this.associacoesTabelaPreco.indexOf(associacao);
+      if (idx >= 0) {
+        this.associacoesTabelaPreco.splice(idx, 1);
+      }
+      if (this.associacaoEditando === associacao) {
+        this.cancelarFormularioAssociacao();
+      }
+      this._snackBar.open('Tabela de preço removida da lista.', 'Fechar', { duration: 3000 });
+      return;
+    }
+
     if (confirm(`Deseja realmente desativar a associação com a tabela "${associacao.tabelaPrecoProduto?.nome || 'N/A'}"?`)) {
       try {
         await desativarAssociacao(associacao.idEmpresaTabelaPreco);
@@ -726,7 +950,8 @@ export class CadastrarComponent {
         await this.carregarAssociacoesTabelaPreco();
       } catch (error: any) {
         console.error('Erro ao desativar associação:', error);
-        this._snackBar.open('Erro ao desativar associação. Tente novamente.', 'Fechar', { duration: 5000 });
+        const mensagemErro = extrairMensagemErroApi(error, 'Erro ao desativar associação. Tente novamente.');
+        this._snackBar.open(mensagemErro, 'Fechar', { duration: 5000 });
       }
     }
   }

@@ -185,7 +185,7 @@
       <br />
 
       <!-- Seção de Tabelas de Preço com Vigência -->
-      <div *ngIf="idEmpresa" class="w100">
+      <div class="w100">
         <h3>
           Tabelas de Preço
           <button type="button" mat-mini-fab color="primary" (click)="abrirFormularioNovaAssociacao($event)" matTooltip="Nova Associação">
@@ -194,7 +194,7 @@
         </h3>
 
         <!-- Formulário de Nova/Edição Associação -->
-        <div *ngIf="mostrarFormularioNovaAssociacao" class="w100 p-3 mb-3" style="border: 1px solid #e0e0e0; border-radius: 4px; background-color: #f5f5f5;">
+        <div *ngIf="mostrarFormularioNovaAssociacao" class="w100 p-3 mb-3 associacao-form-box">
           <h4>{{ associacaoEditando ? 'Editar' : 'Nova' }} Associação de Tabela de Preço</h4>
 
           <mat-form-field class="w50 p5">
@@ -213,7 +213,7 @@
             <div class="col-md-6">
               <mat-form-field class="w100 p5">
                 <mat-label>Data de Início</mat-label>
-                <input matInput [matDatepicker]="pickerInicioAssoc" [formControl]="novaAssociacaoDataInicioFormControl">
+                <input matInput [matDatepicker]="pickerInicioAssoc" [formControl]="novaAssociacaoDataInicioFormControl" (dateChange)="validarDatasAssociacao()">
                 <mat-datepicker-toggle matIconSuffix [for]="pickerInicioAssoc"></mat-datepicker-toggle>
                 <mat-datepicker #pickerInicioAssoc></mat-datepicker>
                 <mat-error *ngIf="novaAssociacaoDataInicioFormControl.hasError('required')">
@@ -235,14 +235,16 @@
           </div>
 
           <div class="d-flex gap-2" style="margin-top: 10px;">
-            <button type="button" mat-raised-button color="primary" (click)="salvarAssociacaoTabelaPreco($event)">Salvar</button>
+            <button type="button" mat-raised-button color="primary" (click)="salvarAssociacaoTabelaPreco($event)">
+              {{ !idEmpresa && !associacaoEditando ? 'Adicionar' : 'Salvar' }}
+            </button>
             <button type="button" mat-raised-button color="warn" (click)="cancelarFormularioAssociacao($event)">Cancelar</button>
           </div>
         </div>
 
         <!-- Lista de Associações Existentes -->
         <div *ngIf="associacoesTabelaPreco.length > 0" class="w100 mb-3">
-          <div *ngFor="let associacao of associacoesTabelaPreco" class="w100 p-3 mb-2" style="border: 1px solid #e0e0e0; border-radius: 4px;">
+          <div *ngFor="let associacao of associacoesTabelaPreco" class="w100 p-3 mb-2 associacao-item-card">
             <div class="d-flex justify-content-between align-items-center">
               <div class="flex-grow-1">
                 <strong>{{ associacao.tabelaPrecoProduto?.nome || 'N/A' }}</strong>
@@ -271,7 +273,7 @@
                 <button type="button" mat-icon-button color="primary" (click)="abrirFormularioEditarAssociacao(associacao, $event)" matTooltip="Editar">
                   <mat-icon>edit</mat-icon>
                 </button>
-                <button type="button" mat-icon-button color="warn" (click)="removerAssociacaoTabelaPreco(associacao, $event)" matTooltip="Desativar">
+                <button type="button" mat-icon-button color="warn" (click)="removerAssociacaoTabelaPreco(associacao, $event)" [matTooltip]="associacao._pendente ? 'Remover' : 'Desativar'">
                   <mat-icon>delete</mat-icon>
                 </button>
               </div>
@@ -280,20 +282,9 @@
         </div>
 
         <!-- Mensagem quando não há associações -->
-        <div *ngIf="associacoesTabelaPreco.length === 0 && !mostrarFormularioNovaAssociacao" class="w100 p-3 mb-3" style="border: 1px dashed #ccc; border-radius: 4px; text-align: center; color: #666;">
+        <div *ngIf="associacoesTabelaPreco.length === 0 && !mostrarFormularioNovaAssociacao" class="w100 p-3 mb-3 associacao-empty-box">
           <p>Nenhuma associação de tabela de preço cadastrada. Clique no botão "+" para adicionar uma nova.</p>
         </div>
-      </div>
-
-      <!-- Campo legado de tabela de preço (mantido para compatibilidade, mas não obrigatório) -->
-      <div *ngIf="!idEmpresa" class="w100">
-        <mat-form-field class="w50 p5">
-          <mat-label>Tabela de Preço (Padrão)</mat-label>
-          <mat-select matNativeControl [formControl]="tabelaDePrecoProdutoFormControl">
-            <mat-option *ngFor="let tabelaPrecoProduto of tabelaPrecoProdutoList" [value]="tabelaPrecoProduto.idTabelaPrecoProduto">{{tabelaPrecoProduto.nome}}</mat-option>
-          </mat-select>
-          <mat-hint>Este campo será usado apenas se não houver associações específicas com vigência</mat-hint>
-        </mat-form-field>
       </div>
 
       <br />
@@ -402,8 +393,8 @@
 
 
       <div class="areaBotoes w100">
-        <button mat-raised-button color="warn" class="cancelar" [routerLink]="'/'">Cancelar</button>
-        <button mat-raised-button color="primary" (click)="onSubmitButton($event)">Cadastrar</button>
+        <button type="button" mat-raised-button color="warn" class="cancelar" [routerLink]="'/l/empresa'">Cancelar</button>
+        <button mat-raised-button color="primary" [disabled]="salvando" (click)="onSubmitButton($event)">{{ idEmpresa ? 'Salvar' : 'Cadastrar' }}</button>
       </div>
 
   </form>
