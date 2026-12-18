@@ -17,7 +17,6 @@ export class TrabalhoListaTrabalhosComponent implements OnInit, OnChanges {
 
   carregando: boolean = true;
   nomeLista = '';
-  mostrarOcultosLocal: boolean = false;
   listaTrabalhos = new MatTableDataSource<TrabalhoElement>([]);
   displayedColumns: string[] = [ 'idTrabalho', 'nomeClinica', 'componentes', 'cor', 'nomePaciente', 'dataInclusao', 'dataHoraEnvio', 'status' ];
 
@@ -28,21 +27,18 @@ export class TrabalhoListaTrabalhosComponent implements OnInit, OnChanges {
     );
   }
 
-  get ehListaMaquiagem(): boolean {
-    if (!this.statusTrabalho) return false;
-    return this.statusTrabalho.includes('MAQUIAGEM');
-  }
-
   get permiteOcultar(): boolean {
-    return this.ehListaConcluidos || this.ehListaMaquiagem;
+    return this.ehListaConcluidos;
   }
 
   get deveIncluirOcultos(): boolean {
-    return this.incluirOcultos || this.mostrarOcultosLocal;
+    // Fora de Concluídos (como Maquiagem), sempre exibe todos os trabalhos
+    // para que nenhum item ocultado anteriormente fique preso invisível.
+    return this.ehListaConcluidos ? this.incluirOcultos : true;
   }
 
   get nomeContextoOcultar(): string {
-    return this.ehListaMaquiagem ? 'Maquiagem' : 'Concluídos';
+    return 'Concluídos';
   }
 
   constructor(
@@ -92,11 +88,6 @@ export class TrabalhoListaTrabalhosComponent implements OnInit, OnChanges {
     } else {
       this.displayedColumns = [ 'idTrabalho', 'nomeClinica', 'componentes', 'cor', 'nomePaciente', 'dataInclusao', 'dataHoraEnvio', 'status' ];
     }
-  }
-
-  toggleMostrarOcultosLocal(checked: boolean) {
-    this.mostrarOcultosLocal = checked;
-    this.carregarTrabalhos();
   }
 
   carregarTrabalhos() {
