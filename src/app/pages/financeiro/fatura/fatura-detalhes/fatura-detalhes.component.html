@@ -6,7 +6,7 @@
   <button mat-icon-button color="primary" (click)="abrirReciboPagamento()" [disabled]="valorPagoNumero <= 0" title="Imprimir recibo de pagamento">
     <mat-icon>receipt</mat-icon>
   </button>
-  <button mat-icon-button (click)="recalcularFatura()" [disabled]="fatura.status === 'PAGA'" [matTooltip]="fatura.status === 'PAGA' ? 'Fatura paga não pode ser recalculada' : 'Recalcular Fatura'"><mat-icon>refresh</mat-icon></button>
+  <button mat-icon-button (click)="recalcularFatura()" [disabled]="fatura.status === 'PAGA' || fatura.status === 'FECHADA' || fatura.status === 'CANCELADA'" [matTooltip]="(fatura.status === 'PAGA' || fatura.status === 'FECHADA' || fatura.status === 'CANCELADA') ? 'Fatura fechada/paga não pode ser recalculada. Reabra a fatura primeiro.' : 'Recalcular Fatura'"><mat-icon>refresh</mat-icon></button>
   <button mat-icon-button color="primary" (click)="abrirModalDesconto()" title="Aplicar Desconto">
     <mat-icon>percent</mat-icon>
   </button>
@@ -227,7 +227,7 @@
   </span>
 
   <button mat-stroked-button color="warn" (click)="reabrirFatura()" *ngIf="podeReabrirFatura()"
-          matTooltip="Reabrir fatura e estornar os lançamentos no financeiro">
+          matTooltip="Reabrir fatura, cancelar/estornar lançamentos no financeiro e recalcular totais">
     Reabrir Fatura
   </button>
 

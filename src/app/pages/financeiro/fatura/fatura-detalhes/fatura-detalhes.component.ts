@@ -320,7 +320,11 @@ export class FaturaDetalhesComponent implements OnInit {
   }
 
   podeReabrirFatura(): boolean {
-    return this.fatura?.status === 'PAGA' || this.fatura?.status === 'PAGA_PARCIALMENTE';
+    return (
+      this.fatura?.status === 'FECHADA' ||
+      this.fatura?.status === 'PAGA' ||
+      this.fatura?.status === 'PAGA_PARCIALMENTE'
+    );
   }
 
   reabrirFatura(): void {
@@ -328,7 +332,7 @@ export class FaturaDetalhesComponent implements OnInit {
       width: '400px',
       data: {
         titulo: 'Reabrir Fatura',
-        mensagem: `Deseja reabrir a fatura #${this.fatura.idFatura}? Os lançamentos no financeiro serão estornados, os valores pagos da fatura e dos itens serão zerados, a fatura voltará para "Aberta" e os trabalhos para status "Enviado".`
+        mensagem: `Deseja reabrir a fatura #${this.fatura.idFatura}? Os lançamentos vinculados no financeiro serão cancelados/estornados, a fatura voltará para "Aberta" e os totais serão recalculados automaticamente (preservando trabalhos cancelados e devoluções).`
       }
     });
 
@@ -658,8 +662,11 @@ export class FaturaDetalhesComponent implements OnInit {
     if (this.fatura?.status === 'PAGA') {
       return 'Fatura já paga. Clique em "Reabrir Fatura" antes de mover trabalhos.';
     }
-    if (this.fatura?.status === 'FECHADA' || this.fatura?.status === 'CANCELADA') {
-      return 'Não é possível mover trabalhos de uma fatura fechada ou cancelada.';
+    if (this.fatura?.status === 'FECHADA') {
+      return 'Fatura fechada. Clique em "Reabrir Fatura" antes de mover trabalhos.';
+    }
+    if (this.fatura?.status === 'CANCELADA') {
+      return 'Não é possível mover trabalhos de uma fatura cancelada.';
     }
     return 'Trocar Fatura';
   }
